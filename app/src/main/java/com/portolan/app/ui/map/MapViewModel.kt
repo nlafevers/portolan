@@ -1,0 +1,144 @@
+package com.portolan.app.ui.map
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.portolan.app.PortolanApplication
+import com.portolan.app.data.MapRepository
+import com.portolan.app.data.db.MapEntity
+import com.portolan.app.data.db.RenderState
+import com.portolan.app.data.settings.SettingsRepository
+import com.portolan.app.domain.geo.GeoReference
+import com.portolan.app.domain.tiles.TileMath
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+
+/** What the map screen shows. */
+sealed interface MapUiState {
+    data object Loading : MapUiState
+
+    /** The map is gone, or cannot be shown; [message] says why. */
+    data class Unavailable(val title: String, val message: String) : MapUiState
+
+    /** The map is still being rendered; [progress] is 0..1. */
+    data class Rendering(val title: String, val progress: Float) : MapUiState
+
+    data class Ready(
+        val title: String,
+        val layer: MapLayerSpec,
+        /** The map footprint's bounding box, for the first camera fit. */
+        val extent: GeoBounds,
+        val minZoom: Int,
+        val maxZoom: Int,
+    ) : MapUiState
+}
+
+class MapViewModel(
+    val mapId: String,
+    private val mapRepository: MapRepository,
+    settingsRepository: SettingsRepository,
+    /** The tile server's base URL (`http://127.0.0.1:<port>`); starts the server. Called off the main thread. */
+    private val tileBaseUrl: () -> String,
+) : ViewModel() {
+
+    private var baseUrl: String? = null
+    private var lastOpenedSet = false
+
+    /** The camera when the map view was last taken down, or null before the first fit. */
+    var camera: CameraState? = null
+
+    val state: StateFlow<MapUiState> = combine(
+        mapRepository.maps.map { list -> list.firstOrNull { it.id == mapId } }.distinctUntilChanged(),
+        settingsRepository.settings.map { it.crop }.distinctUntilChanged(),
+    ) { map, crop -> stateFor(map, crop) }
+        .onEach { if (it is MapUiState.Ready || it is MapUiState.Unavailable) markOpened() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapUiState.Loading)
+
+    private suspend fun stateFor(map: MapEntity?, crop: Boolean): MapUiState {
+        if (map == null) return MapUiState.Unavailable("Map", "This map is no longer in the library.")
+        return when (map.renderState) {
+            RenderState.PENDING, RenderState.RENDERING -> MapUiState.Rendering(map.title, map.renderProgress)
+            RenderState.FAILED -> MapUiState.Unavailable(map.title, map.error ?: "This map could not be rendered.")
+            RenderState.READY -> withContext(Dispatchers.Default) {
+                val geo = runCatching { json.decodeFromString(GeoReference.serializer(), map.georefJson) }.getOrNull()
+                    ?: return@withContext MapUiState.Unavailable(map.title, "This map's georeferencing could not be read.")
+                val url = baseUrl ?: withContext(Dispatchers.IO) { tileBaseUrl() }.also { baseUrl = it }
+                val footprint = geo.footprint()
+                val extent = GeoBounds(
+                    west = footprint.minOf { it.lon },
+                    south = footprint.minOf { it.lat },
+                    east = footprint.maxOf { it.lon },
+                    north = footprint.maxOf { it.lat },
+                )
+                val minZoom = TileMath.minZoomFor(geo)
+                val maxZoom = TileMath.maxZoomFor(geo, map.level0Scale).coerceAtLeast(minZoom)
+                MapUiState.Ready(
+                    title = map.title,
+                    layer = MapLayerSpec(
+                        id = map.id,
+                        tileUrl = tileUrl(url, map.id, crop),
+                        bounds = extent,
+                        minZoom = minZoom,
+                        maxZoom = maxZoom,
+                    ),
+                    extent = extent,
+                    minZoom = minZoom,
+                    maxZoom = maxZoom,
+                )
+            }
+        }
+    }
+
+    /**
+     * Sets the map's `lastOpenedMs` once per visit. Waits until the map is not being rendered,
+     * because the renderer writes whole rows and must not have its state overwritten by this one.
+     */
+    private fun markOpened() {
+        if (lastOpenedSet) return
+        lastOpenedSet = true
+        viewModelScope.launch {
+            val current = mapRepository.get(mapId) ?: return@launch
+            if (current.renderState == RenderState.PENDING || current.renderState == RenderState.RENDERING) {
+                lastOpenedSet = false
+                return@launch
+            }
+            mapRepository.update(current.copy(lastOpenedMs = System.currentTimeMillis()))
+        }
+    }
+
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+
+        /** `<base>/tiles/<id>/<crop>/{z}/{x}/{y}.png`, the tile server's URL template. */
+        fun tileUrl(baseUrl: String, id: String, crop: Boolean): String =
+            "$baseUrl/tiles/$id/${if (crop) 1 else 0}/{z}/{x}/{y}.png"
+
+        /** Builds a [MapViewModel] for the `id` argument of the `map/{id}` route. */
+        val Factory = viewModelFactory {
+            initializer {
+                val app = this[APPLICATION_KEY] as PortolanApplication
+                val handle: SavedStateHandle = createSavedStateHandle()
+                val container = app.container
+                MapViewModel(
+                    mapId = checkNotNull(handle.get<String>("id")) { "map/{id} needs an id" },
+                    mapRepository = container.mapRepository,
+                    settingsRepository = container.settingsRepository,
+                    tileBaseUrl = { container.tileServer.baseUrl },
+                )
+            }
+        }
+    }
+}

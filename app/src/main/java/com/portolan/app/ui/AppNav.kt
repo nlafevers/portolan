@@ -19,6 +19,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.portolan.app.ui.map.MapScreen
 import com.portolan.app.ui.maps.MapListScreen
 import com.portolan.app.PortolanApplication
 import com.portolan.app.ui.maps.MapListViewModel
@@ -70,7 +71,7 @@ fun AppNav(mapListViewModel: MapListViewModel = viewModel(factory = MapListViewM
                     onOpenSettings = { navController.navigate("settings") },
                 )
             }
-            composable("map/{id}") { entry -> Placeholder("Map ${entry.arguments?.getString("id").orEmpty()}") }
+            composable("map/{id}") { MapScreen(onBack = { navController.popBackStack() }) }
             composable("sheet/{id}") { entry -> Placeholder("Sheet ${entry.arguments?.getString("id").orEmpty()}") }
             composable("tracks") { Placeholder("Tracks") }
             composable("settings") { Placeholder("Settings") }
