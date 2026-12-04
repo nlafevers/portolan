@@ -749,7 +749,7 @@ Acceptance criteria for Phase 8:
 
 Goal: a README, the safety screen, lint clean, and a device checklist.
 
-- [x] **PT-9.1** Add the first-launch safety screen and the README (Commit: TBD)
+- [x] **PT-9.1** Add the first-launch safety screen and the README (Commit: 1d3c15e)
   - **Repos:** portolan
   - **Read:** this roadmap's *Safety* row, README.md
   - **Edit:** app/src/main/java/com/portolan/app/ui/SafetyScreen.kt, app/src/main/java/com/portolan/app/ui/AppNav.kt, README.md
