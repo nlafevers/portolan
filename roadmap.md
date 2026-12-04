@@ -564,7 +564,7 @@ Goal: open a map, see it instantly, and see yourself on it.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `CoordinateFormatTest` passes; no `android.*` imports in `domain/nav`.
 
-- [ ] **PT-5.4b** Add the units formatter and the HUD strip (Commit: TBD)
+- [x] **PT-5.4b** Add the units formatter and the HUD strip (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/settings/Settings.kt, app/src/main/java/com/portolan/app/domain/nav/CoordinateFormat.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/nav/UnitsFormat.kt, app/src/main/java/com/portolan/app/ui/map/Hud.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt

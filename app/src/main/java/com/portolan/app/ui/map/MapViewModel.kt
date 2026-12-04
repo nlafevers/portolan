@@ -13,6 +13,8 @@ import com.portolan.app.data.MapRepository
 import com.portolan.app.data.db.MapEntity
 import com.portolan.app.data.db.RenderState
 import com.portolan.app.data.location.LocationRepository
+import com.portolan.app.data.settings.CoordinateFormat
+import com.portolan.app.data.settings.Settings
 import com.portolan.app.data.settings.SettingsRepository
 import com.portolan.app.domain.geo.GeoReference
 import com.portolan.app.domain.geo.LatLon
@@ -59,7 +61,7 @@ sealed interface MapUiState {
 class MapViewModel(
     val mapId: String,
     private val mapRepository: MapRepository,
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
     private val locationRepository: LocationRepository,
     /** The tile server's base URL (`http://127.0.0.1:<port>`); starts the server. Called off the main thread. */
     private val tileBaseUrl: () -> String,
@@ -92,6 +94,20 @@ class MapViewModel(
     val keepScreenOn: StateFlow<Boolean> = settingsRepository.settings.map { it.keepScreenOn }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    /** The current settings, for the HUD's units and coordinate format. */
+    val settings: StateFlow<Settings> = settingsRepository.settings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Settings())
+
+    /** Moves the Land coordinate format on to the next one (UTM → MGRS → decimal → DMS → UTM). */
+    fun cycleCoordinateFormat() {
+        viewModelScope.launch {
+            settingsRepository.update {
+                val all = CoordinateFormat.entries
+                it.copy(landCoordinateFormat = all[(it.landCoordinateFormat.ordinal + 1) % all.size])
+            }
+        }
+    }
 
     private val gpsIntervalMs: Flow<Long> = settingsRepository.settings
         .map { it.gpsIntervalS.coerceAtLeast(1) * 1_000L }

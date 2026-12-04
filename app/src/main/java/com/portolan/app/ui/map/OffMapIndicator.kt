@@ -24,7 +24,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.portolan.app.domain.geo.LatLon
 import com.portolan.app.domain.nav.Geodesy
-import java.util.Locale
+import com.portolan.app.domain.nav.UnitSystem
+import com.portolan.app.domain.nav.UnitsFormat
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.min
@@ -48,6 +49,7 @@ fun OffMapIndicator(
     position: LatLon?,
     footprint: List<LatLon>,
     cameraTick: State<Int>,
+    units: UnitSystem,
     onShowBoth: () -> Unit,
     onShowPosition: () -> Unit,
     modifier: Modifier = Modifier,
@@ -65,7 +67,7 @@ fun OffMapIndicator(
 
     if (nearest != null) {
         val bearing = Geodesy.initialBearingDeg(position, nearest)
-        val label = "${formatDistance(Geodesy.distanceM(position, nearest))} to map"
+        val label = "${UnitsFormat.distance(Geodesy.distanceM(position, nearest), units)} to map"
         EdgeArrow(
             angleDeg = (bearing - camera.bearing).toFloat(),
             label = label,
@@ -184,25 +186,10 @@ internal fun edgePoint(w: Float, h: Float, insets: EdgeInsets, angleDeg: Double)
     return (cx + t * dx).toFloat().coerceIn(0f, w) to (cy + t * dy).toFloat().coerceIn(0f, h)
 }
 
-/**
- * Distance for the arrow's label, in miles (feet below 0.1 mi). A stand-in until the units
- * formatter (PT-5.4b) takes the profile's units into account.
- */
-internal fun formatDistance(meters: Double): String {
-    val miles = meters / METERS_PER_MILE
-    return when {
-        miles < 0.1 -> "${(meters / METERS_PER_FOOT).roundToInt()} ft"
-        miles < 10 -> String.format(Locale.US, "%.1f mi", miles)
-        else -> "${miles.roundToInt()} mi"
-    }
-}
-
 private const val EPS = 1e-9
-private const val METERS_PER_MILE = 1609.344
-private const val METERS_PER_FOOT = 0.3048
 
 private val SIDE_INSET: Dp = 24.dp
 private val TOP_INSET: Dp = 28.dp
 
-/** Leaves the bottom clear for the center-on-me button (and the HUD to come). */
+/** Leaves the bottom clear for the center-on-me button (the HUD sits below the map's box). */
 private val BOTTOM_INSET: Dp = 100.dp

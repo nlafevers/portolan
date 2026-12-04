@@ -175,6 +175,7 @@ private fun MapContent(
     val fix by viewModel.fix.collectAsState()
     val follow by viewModel.follow.collectAsState()
     val keepScreenOn by viewModel.keepScreenOn.collectAsState()
+    val settings by viewModel.settings.collectAsState()
 
     // Forward the lifecycle to the MapView, and take it down step by step when the screen leaves.
     DisposableEffect(lifecycle, controller, viewModel) {
@@ -263,52 +264,63 @@ private fun MapContent(
         onDispose { view.keepScreenOn = false }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        AndroidView(factory = { controller.mapView }, modifier = Modifier.fillMaxSize())
-        val position = fix?.takeIf { hasLocation }?.let { LatLon(it.latitude, it.longitude) }
-        OffMapIndicator(
-            controller = controller,
-            position = position,
-            footprint = state.footprint,
-            cameraTick = cameraTick,
-            onShowBoth = {
-                val p = position ?: return@OffMapIndicator
-                viewModel.setFollow(false)
-                minZoomLifted = true
-                controller.setZoomRange(0.0, state.maxZoom.toDouble())
-                val e = state.extent
-                controller.fitBounds(
-                    GeoBounds(
-                        west = minOf(e.west, p.lon),
-                        south = minOf(e.south, p.lat),
-                        east = maxOf(e.east, p.lon),
-                        north = maxOf(e.north, p.lat),
-                    ),
-                    paddingPx,
-                )
-            },
-            onShowPosition = {
-                val p = position ?: return@OffMapIndicator
-                controller.panTo(p.lat, p.lon)
-            },
-            modifier = Modifier.fillMaxSize(),
-        )
-        FloatingActionButton(
-            onClick = {
-                if (!hasLocation) {
-                    requestLocation()
-                } else {
-                    // Pans now if there is a fix; otherwise on the first fix, through follow mode.
-                    fix?.let { controller.panTo(it.latitude, it.longitude) }
-                    viewModel.setFollow(true)
-                }
-            },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            containerColor = if (follow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-            contentColor = if (follow) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-        ) {
-            Icon(painterResource(R.drawable.ic_crosshair), contentDescription = "Center on my position")
+    // The map above, the HUD strip below; the map's own overlays (off-map arrow, crosshair button)
+    // stay inside the map's box, so the HUD never covers them.
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            AndroidView(factory = { controller.mapView }, modifier = Modifier.fillMaxSize())
+            val position = fix?.takeIf { hasLocation }?.let { LatLon(it.latitude, it.longitude) }
+            OffMapIndicator(
+                controller = controller,
+                position = position,
+                footprint = state.footprint,
+                cameraTick = cameraTick,
+                units = settings.unitSystem(),
+                onShowBoth = {
+                    val p = position ?: return@OffMapIndicator
+                    viewModel.setFollow(false)
+                    minZoomLifted = true
+                    controller.setZoomRange(0.0, state.maxZoom.toDouble())
+                    val e = state.extent
+                    controller.fitBounds(
+                        GeoBounds(
+                            west = minOf(e.west, p.lon),
+                            south = minOf(e.south, p.lat),
+                            east = maxOf(e.east, p.lon),
+                            north = maxOf(e.north, p.lat),
+                        ),
+                        paddingPx,
+                    )
+                },
+                onShowPosition = {
+                    val p = position ?: return@OffMapIndicator
+                    controller.panTo(p.lat, p.lon)
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+            FloatingActionButton(
+                onClick = {
+                    if (!hasLocation) {
+                        requestLocation()
+                    } else {
+                        // Pans now if there is a fix; otherwise on the first fix, through follow mode.
+                        fix?.let { controller.panTo(it.latitude, it.longitude) }
+                        viewModel.setFollow(true)
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                containerColor = if (follow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                contentColor = if (follow) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            ) {
+                Icon(painterResource(R.drawable.ic_crosshair), contentDescription = "Center on my position")
+            }
         }
+        Hud(
+            fix = fix,
+            hasLocation = hasLocation,
+            settings = settings,
+            onCycleFormat = viewModel::cycleCoordinateFormat,
+        )
     }
 }
 
