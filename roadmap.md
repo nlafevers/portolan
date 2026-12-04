@@ -337,7 +337,7 @@ Acceptance criteria for Phase 2:
 
 Goal: maps can be added from every source, are saved in the Portolan folder, inspected and recorded, and appear in a list.
 
-- [ ] **PT-3.1a** Add the Room database and the map entity (Commit: TBD)
+- [x] **PT-3.1a** Add the Room database and the map entity (Commit: bfea061)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/AppContainer.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/db/PortolanDatabase.kt, app/src/main/java/com/portolan/app/data/db/MapEntity.kt, app/src/main/java/com/portolan/app/data/db/MapDao.kt, app/src/main/java/com/portolan/app/data/MapRepository.kt, app/src/main/java/com/portolan/app/AppContainer.kt
