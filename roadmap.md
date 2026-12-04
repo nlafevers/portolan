@@ -102,7 +102,7 @@ Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit 
   - **Verify:** `bash -l -c 'java -version 2>&1 | grep -v "Picked up" | head -1; echo JAVA_HOME=$JAVA_HOME; which sdkmanager; sdkmanager --list_installed 2>/dev/null | grep -E "platforms[;/]android-36|build-tools[;/]36.0.0|platform-tools"'`
   - **Done when:** Java 21, `JAVA_HOME`, `sdkmanager` on the path and the three SDK packages are all present.
 
-- [x] **PT-0.2** Create the Gradle wrapper, root build files, version catalog and gitignore (Commit: TBD)
+- [x] **PT-0.2** Create the Gradle wrapper, root build files, version catalog and gitignore (Commit: f2aec44)
   - **Repos:** portolan
   - **Read:** /home/nathan/wingspan/settings.gradle.kts, /home/nathan/wingspan/build.gradle.kts, /home/nathan/wingspan/gradle.properties, /home/nathan/wingspan/gradle/libs.versions.toml, /home/nathan/wingspan/.gitignore
   - **Edit:** gradlew, gradlew.bat, gradle/wrapper/gradle-wrapper.jar, gradle/wrapper/gradle-wrapper.properties, settings.gradle.kts, build.gradle.kts, gradle.properties, gradle/libs.versions.toml, .gitignore
@@ -123,7 +123,7 @@ Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew --version`
   - **Done when:** the wrapper reports Gradle 8.14.5; `git status` shows no build output.
 
-- [ ] **PT-0.3** Add the `app` module with an empty Compose screen and a smoke test (Commit: TBD)
+- [x] **PT-0.3** Add the `app` module with an empty Compose screen and a smoke test (Commit: TBD)
   - **Repos:** portolan
   - **Read:** /home/nathan/wingspan/app/build.gradle.kts, /home/nathan/wingspan/app/src/main/AndroidManifest.xml, /home/nathan/wingspan/app/src/main/res/ (launcher icon and values)
   - **Edit:** app/build.gradle.kts, app/src/main/AndroidManifest.xml, app/src/main/java/com/portolan/app/PortolanApplication.kt, app/src/main/java/com/portolan/app/AppContainer.kt, app/src/main/java/com/portolan/app/MainActivity.kt, app/src/main/java/com/portolan/app/ui/theme/Theme.kt, app/src/main/res/values/strings.xml, app/src/main/res/xml/network_security_config.xml, app/src/main/res/xml/file_paths.xml, launcher icon resources, app/src/test/java/com/portolan/app/SmokeTest.kt
