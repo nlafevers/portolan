@@ -474,7 +474,7 @@ Acceptance criteria for Phase 3:
 
 Goal: an imported map becomes a page pyramid once, and the map screen can fetch Web Mercator tiles for it from a loopback server.
 
-- [x] **PT-4.1** Implement the tile math (Commit: TBD)
+- [x] **PT-4.1** Implement the tile math (Commit: 3f3aa87)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/geo/GeoReference.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/tiles/TileMath.kt, app/src/main/java/com/portolan/app/domain/tiles/PagePyramid.kt, app/src/main/java/com/portolan/app/domain/tiles/TileWarp.kt, app/src/test/java/com/portolan/app/domain/tiles/TileMathTest.kt
