@@ -433,7 +433,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `QrPayloadTest` passes; no `android.*` imports in `domain/importer`.
 
-- [ ] **PT-3.5b** Fall back to PDF links found in a web page (Commit: TBD)
+- [x] **PT-3.5b** Fall back to PDF links found in a web page (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/importer/LinkDownloader.kt, app/src/main/java/com/portolan/app/domain/importer/HtmlPdfLinks.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/importer/LinkDownloader.kt
