@@ -18,6 +18,8 @@ import com.portolan.app.data.importer.ImportResult
 import com.portolan.app.data.importer.LinkDownloader
 import com.portolan.app.data.importer.MapImporter
 import com.portolan.app.data.settings.SettingsRepository
+import com.portolan.app.data.settings.settingsDataStore
+import com.portolan.app.data.storage.FolderScanner
 import com.portolan.app.domain.geo.GeoReference
 import com.portolan.app.domain.geo.LatLon
 import java.io.File
@@ -32,6 +34,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -48,6 +52,7 @@ class MapListViewModel(
     private val mapImporter: MapImporter,
     private val settingsRepository: SettingsRepository,
     private val linkDownloader: LinkDownloader,
+    private val folderScanner: FolderScanner,
     /** The last known location, or null when unknown or not permitted. Called once. */
     private val lastLocation: suspend () -> LatLon?,
 ) : ViewModel() {
@@ -57,6 +62,10 @@ class MapListViewModel(
     private val messageChannel = Channel<String>(Channel.BUFFERED)
     private val _linkProgress = MutableStateFlow<Float?>(null)
     private var linkJob: Job? = null
+    private val _refreshing = MutableStateFlow(false)
+
+    /** True while a pull-to-refresh folder scan runs. */
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
     /** One-off sentences for the snackbar. */
     val messages: Flow<String> = messageChannel.receiveAsFlow()
@@ -87,6 +96,34 @@ class MapListViewModel(
             } catch (_: Exception) {
                 null
             }
+        }
+        // Scan at start once a folder is set, and again whenever a folder is chosen (the
+        // reinstall path: choosing the same folder brings every map back).
+        viewModelScope.launch {
+            settingsRepository.settings.map { it.folderUri }
+                .distinctUntilChanged()
+                .filterNotNull()
+                .collect { scanFolder() }
+        }
+    }
+
+    /** Pull-to-refresh: scans the Portolan folder for new or missing maps. */
+    fun refresh() {
+        if (_refreshing.value) return
+        _refreshing.value = true
+        viewModelScope.launch {
+            try {
+                scanFolder()
+            } finally {
+                _refreshing.value = false
+            }
+        }
+    }
+
+    private suspend fun scanFolder() {
+        val summary = folderScanner.scan()
+        if (summary.added > 0) {
+            messageChannel.send(if (summary.added == 1) "Found 1 new map" else "Found ${summary.added} new maps")
         }
     }
 
@@ -210,6 +247,12 @@ class MapListViewModel(
                     mapImporter = container.mapImporter,
                     settingsRepository = container.settingsRepository,
                     linkDownloader = LinkDownloader(app.cacheDir),
+                    folderScanner = FolderScanner(
+                        portolanFolder = container::portolanFolder,
+                        mapImporter = container.mapImporter,
+                        mapRepository = container.mapRepository,
+                        dataStore = app.settingsDataStore,
+                    ),
                     lastLocation = { lastKnownLocation(app) },
                 )
             }
