@@ -66,6 +66,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.documentfile)
     implementation(libs.maplibre.android)
     implementation(libs.play.services.location)
     implementation(libs.kotlinx.serialization.json)
