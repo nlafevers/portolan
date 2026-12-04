@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import com.portolan.app.AppContainer
 import com.portolan.app.PortolanApplication
+import com.portolan.app.data.location.LocationRepository
 import com.portolan.app.data.settings.CoordinateFormat
 import com.portolan.app.data.settings.LandUnits
 import com.portolan.app.data.settings.Settings
@@ -55,8 +56,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The `settings` route: Land units and coordinate format, screen-on, quilting, crop, the
- * Portolan folder (with "Change folder…") and an About line. Every change is saved at once.
+ * The `settings` route: Land units and coordinate format, screen-on, quilting, crop, the GPS
+ * interval, the Portolan folder (with "Change folder…") and an About line. Every change is saved at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,6 +130,15 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            SectionTitle("GPS interval")
+            for (seconds in LocationRepository.INTERVAL_CHOICES_S) {
+                Choice(gpsIntervalLabel(seconds), s.gpsIntervalS == seconds) {
+                    update { it.copy(gpsIntervalS = seconds) }
+                }
+            }
+            Hint("Longer intervals save battery. The course line is hidden at 15 s and 30 s.")
+
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionTitle("Portolan folder")
             val folderName by produceState<String?>(initialValue = null, s.folderUri) {
                 value = s.folderUri?.let { folderNameOf(context, Uri.parse(it)) }
@@ -197,6 +207,13 @@ private suspend fun folderNameOf(context: Context, uri: Uri): String? = withCont
 private fun appVersion(context: Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
         .getOrNull() ?: ""
+
+private fun gpsIntervalLabel(seconds: Int): String = when (seconds) {
+    1 -> "1 s — boating"
+    15 -> "15 s — long hikes"
+    30 -> "30 s — battery saver"
+    else -> "$seconds s"
+}
 
 private fun CoordinateFormat.label(): String = when (this) {
     CoordinateFormat.UTM -> "UTM"

@@ -376,11 +376,12 @@ private fun MapContent(
         onDispose { controller.onUserPan = null }
     }
 
-    // The position dot greys out once the latest fix is older than STALE_MS.
-    var stale by remember(fix) { mutableStateOf(fix?.let { ageMs(it) > STALE_MS } ?: false) }
-    LaunchedEffect(fix) {
+    // The position dot greys out once the latest fix is older than STALE_MS, or two GPS intervals.
+    val staleMs = maxOf(STALE_MS, 2 * LocationRepository.intervalMs(settings.gpsIntervalS))
+    var stale by remember(fix, staleMs) { mutableStateOf(fix?.let { ageMs(it) > staleMs } ?: false) }
+    LaunchedEffect(fix, staleMs) {
         val f = fix ?: return@LaunchedEffect
-        val remaining = STALE_MS - ageMs(f)
+        val remaining = staleMs - ageMs(f)
         if (remaining > 0) delay(remaining)
         stale = true
     }
@@ -390,9 +391,11 @@ private fun MapContent(
             f?.let { PositionMark(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy else 0f, stale) },
         )
     }
-    // Course-over-ground vector from the live position; hidden when stale or slower than 0.5 m/s.
-    LaunchedEffect(controller, fix, course, stale, hasLocation) {
-        val f = fix?.takeIf { hasLocation && !stale }
+    // Course-over-ground vector from the live position; hidden when stale, slower than 0.5 m/s,
+    // or at GPS intervals too long for a meaningful course (15 s and 30 s).
+    val courseAllowed = LocationRepository.showsCourse(settings.gpsIntervalS)
+    LaunchedEffect(controller, fix, course, stale, hasLocation, courseAllowed) {
+        val f = fix?.takeIf { hasLocation && !stale && courseAllowed }
         val sog = course?.sogMps
         val cog = course?.cogDeg
         controller.showCourse(

@@ -20,6 +20,7 @@ import com.portolan.app.data.location.LocationRepository
 import com.portolan.app.domain.nav.UnitsFormat
 import com.portolan.app.ui.map.unitSystem
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -28,7 +29,8 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -59,6 +61,7 @@ class TrackingService : Service() {
         return START_STICKY
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun begin(resume: Boolean) {
         if (recordJob != null || stopping) return
         ensureChannel()
@@ -91,10 +94,13 @@ class TrackingService : Service() {
                     recorder.flush()
                 }
             }
-            val intervalS = container.settingsRepository.settings.first().gpsIntervalS.coerceAtLeast(1)
-            LocationRepository(this@TrackingService).locations(intervalS * 1000L).collect { fix ->
-                recorder.add(fix)
-            }
+            // Follows the GPS interval setting: a change restarts the location request.
+            val locations = LocationRepository(this@TrackingService)
+            container.settingsRepository.settings
+                .map { LocationRepository.intervalMs(it.gpsIntervalS) }
+                .distinctUntilChanged()
+                .flatMapLatest { intervalMs -> locations.locations(intervalMs) }
+                .collect { fix -> recorder.add(fix) }
         }
     }
 

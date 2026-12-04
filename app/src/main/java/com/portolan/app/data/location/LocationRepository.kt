@@ -45,6 +45,18 @@ class LocationRepository(context: Context) {
     }
 
     companion object {
+        /** The GPS interval choices offered in Settings, in seconds. */
+        val INTERVAL_CHOICES_S = listOf(1, 5, 15, 30)
+
+        /** Longest interval at which fixes are close enough together for a course-over-ground vector. */
+        const val MAX_COURSE_INTERVAL_S = 5
+
+        /** The settings' `gpsIntervalS` as a request interval in milliseconds (at least 1 s). */
+        fun intervalMs(gpsIntervalS: Int): Long = gpsIntervalS.coerceAtLeast(1) * 1_000L
+
+        /** True when fixes [gpsIntervalS] apart are frequent enough to draw the COG vector. */
+        fun showsCourse(gpsIntervalS: Int): Boolean = gpsIntervalS <= MAX_COURSE_INTERVAL_S
+
         /** True when the app may read the position, precisely or approximately. */
         fun hasPermission(context: Context): Boolean =
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
