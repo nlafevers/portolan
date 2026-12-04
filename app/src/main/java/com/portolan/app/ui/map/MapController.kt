@@ -74,6 +74,9 @@ class MapController(context: Context) {
     /** Called when the user starts panning the map with a gesture (not on programmatic moves). */
     var onUserPan: (() -> Unit)? = null
 
+    /** Called whenever the camera moves or comes to rest, for UI drawn over the map. */
+    var onCameraChange: (() -> Unit)? = null
+
     init {
         MapLibre.getInstance(context.applicationContext)
         styleJson = context.assets.open(BLANK_STYLE).bufferedReader().use { it.readText() }
@@ -84,7 +87,11 @@ class MapController(context: Context) {
             m.uiSettings.isRotateGesturesEnabled = true
             m.uiSettings.isAttributionEnabled = false
             m.uiSettings.isLogoEnabled = false
-            m.addOnCameraMoveListener { updateAccuracyRadius() }
+            m.addOnCameraMoveListener {
+                updateAccuracyRadius()
+                onCameraChange?.invoke()
+            }
+            m.addOnCameraIdleListener { onCameraChange?.invoke() }
             m.addOnMoveListener(object : MapLibreMap.OnMoveListener {
                 override fun onMoveBegin(detector: MoveGestureDetector) {
                     onUserPan?.invoke()
@@ -122,6 +129,17 @@ class MapController(context: Context) {
         val p = m.cameraPosition
         val target = p.target ?: return null
         return CameraState(target.latitude, target.longitude, p.zoom, p.bearing)
+    }
+
+    /**
+     * Where ([lat], [lon]) falls in the map view, in view pixels from its top-left corner (it may
+     * be outside the view), or null before the map is ready.
+     */
+    fun screenPoint(lat: Double, lon: Double): Pair<Float, Float>? {
+        val m = map ?: return null
+        if (mapView.width == 0 || mapView.height == 0) return null
+        val p = m.projection.toScreenLocation(LatLng(lat, lon))
+        return p.x to p.y
     }
 
     /** Moves the camera to [camera] without animation; cancels a pending [fitBounds]. */

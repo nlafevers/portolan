@@ -35,6 +35,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,6 +56,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.portolan.app.R
 import com.portolan.app.data.location.LocationRepository
+import com.portolan.app.domain.geo.LatLon
 import kotlinx.coroutines.delay
 
 /** The `map/{id}` screen: one map on a MapLibre view, with a top bar. */
@@ -209,14 +211,24 @@ private fun MapContent(
     }
 
     LaunchedEffect(controller, state.layer) { controller.showMaps(listOf(state.layer)) }
-    LaunchedEffect(controller, state.minZoom, state.maxZoom) {
-        controller.setZoomRange(state.minZoom.toDouble(), state.maxZoom.toDouble())
+    // Showing the map together with a far-away position may need to zoom out past the map's
+    // own minimum zoom; once asked for, that limit is lifted for this visit.
+    var minZoomLifted by remember { mutableStateOf(false) }
+    LaunchedEffect(controller, state.minZoom, state.maxZoom, minZoomLifted) {
+        controller.setZoomRange(if (minZoomLifted) 0.0 else state.minZoom.toDouble(), state.maxZoom.toDouble())
     }
     LaunchedEffect(controller) {
         // Fit to the map on first show; afterwards (rotation, back from another screen) restore
         // the camera the user left.
         val saved = viewModel.camera
         if (saved != null) controller.setCamera(saved) else controller.fitBounds(state.extent, paddingPx)
+    }
+
+    // Bumped on every camera move, for the off-map arrow.
+    val cameraTick = remember { mutableIntStateOf(0) }
+    DisposableEffect(controller) {
+        controller.onCameraChange = { cameraTick.intValue++ }
+        onDispose { controller.onCameraChange = null }
     }
 
     // Any pan gesture turns follow mode off.
@@ -253,6 +265,34 @@ private fun MapContent(
 
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(factory = { controller.mapView }, modifier = Modifier.fillMaxSize())
+        val position = fix?.takeIf { hasLocation }?.let { LatLon(it.latitude, it.longitude) }
+        OffMapIndicator(
+            controller = controller,
+            position = position,
+            footprint = state.footprint,
+            cameraTick = cameraTick,
+            onShowBoth = {
+                val p = position ?: return@OffMapIndicator
+                viewModel.setFollow(false)
+                minZoomLifted = true
+                controller.setZoomRange(0.0, state.maxZoom.toDouble())
+                val e = state.extent
+                controller.fitBounds(
+                    GeoBounds(
+                        west = minOf(e.west, p.lon),
+                        south = minOf(e.south, p.lat),
+                        east = maxOf(e.east, p.lon),
+                        north = maxOf(e.north, p.lat),
+                    ),
+                    paddingPx,
+                )
+            },
+            onShowPosition = {
+                val p = position ?: return@OffMapIndicator
+                controller.panTo(p.lat, p.lon)
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
         FloatingActionButton(
             onClick = {
                 if (!hasLocation) {

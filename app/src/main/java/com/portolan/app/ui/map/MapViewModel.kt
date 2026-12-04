@@ -15,6 +15,7 @@ import com.portolan.app.data.db.RenderState
 import com.portolan.app.data.location.LocationRepository
 import com.portolan.app.data.settings.SettingsRepository
 import com.portolan.app.domain.geo.GeoReference
+import com.portolan.app.domain.geo.LatLon
 import com.portolan.app.domain.tiles.TileMath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,6 +49,8 @@ sealed interface MapUiState {
         val layer: MapLayerSpec,
         /** The map footprint's bounding box, for the first camera fit. */
         val extent: GeoBounds,
+        /** The neatline corners in WGS 84, for the off-map arrow. */
+        val footprint: List<LatLon>,
         val minZoom: Int,
         val maxZoom: Int,
     ) : MapUiState
@@ -138,6 +141,7 @@ class MapViewModel(
                         maxZoom = maxZoom,
                     ),
                     extent = extent,
+                    footprint = footprint,
                     minZoom = minZoom,
                     maxZoom = maxZoom,
                 )
