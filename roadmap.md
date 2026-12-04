@@ -200,7 +200,7 @@ Goal: pure-Kotlin code that opens any normal PDF by random access and returns it
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `PdfObjectParserTest` passes; no `android.*` imports in `domain/pdf`.
 
-- [ ] **PT-1.2** Implement the document reader: xref tables, xref streams, object streams, Flate and the page tree (Commit: TBD)
+- [x] **PT-1.2** Implement the document reader: xref tables, xref streams, object streams, Flate and the page tree (Commit: fce58fa)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/pdf/*.kt, app/src/test/resources/fixtures/README.md
   - **Edit:** app/src/main/java/com/portolan/app/domain/pdf/PdfDocument.kt, app/src/main/java/com/portolan/app/domain/pdf/Filters.kt, app/src/main/java/com/portolan/app/domain/pdf/PdfPage.kt, app/src/main/java/com/portolan/app/domain/pdf/PdfException.kt, app/src/test/java/com/portolan/app/domain/pdf/PdfDocumentTest.kt
