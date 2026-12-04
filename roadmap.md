@@ -187,7 +187,7 @@ Acceptance criteria for Phase 0:
 
 Goal: pure-Kotlin code that opens any normal PDF by random access and returns its page dictionaries, so georeferencing can be read without rendering.
 
-- [ ] **PT-1.1** Implement byte sources, the lexer and the object model (Commit: TBD)
+- [x] **PT-1.1** Implement byte sources, the lexer and the object model (Commit: fcc9098)
   - **Repos:** portolan
   - **Read:** none
   - **Edit:** app/src/main/java/com/portolan/app/domain/pdf/ByteSource.kt, app/src/main/java/com/portolan/app/domain/pdf/PdfObject.kt, app/src/main/java/com/portolan/app/domain/pdf/PdfLexer.kt, app/src/main/java/com/portolan/app/domain/pdf/PdfObjectParser.kt, app/src/test/java/com/portolan/app/domain/pdf/PdfObjectParserTest.kt
