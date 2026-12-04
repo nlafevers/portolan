@@ -18,6 +18,7 @@ import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory.backgroundColor
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleOpacity
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
@@ -28,6 +29,8 @@ import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
+import org.maplibre.android.style.layers.PropertyFactory.rasterBrightnessMax
+import org.maplibre.android.style.layers.PropertyFactory.rasterSaturation
 import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.RasterSource
@@ -89,6 +92,7 @@ class MapController(context: Context) {
     private var track: List<LatLon> = emptyList()
     private var savedTrack: List<LatLon> = emptyList()
     private var overlays: List<String> = emptyList()
+    private var nightMode: Boolean = false
 
     /** Called when the user starts panning the map with a gesture (not on programmatic moves). */
     var onUserPan: (() -> Unit)? = null
@@ -145,6 +149,16 @@ class MapController(context: Context) {
     fun showMaps(list: List<MapLayerSpec>) {
         maps = list
         style?.let { installMapLayers(it) }
+    }
+
+    /**
+     * Dims and desaturates every map raster (`map-*`) and darkens the style background for night
+     * use; the red tint itself is a Compose overlay over the whole activity.
+     */
+    fun setNightMode(enabled: Boolean) {
+        if (nightMode == enabled) return
+        nightMode = enabled
+        style?.let { applyNightMode(it) }
     }
 
     /** Limits the camera zoom to [min]..[max]. */
@@ -266,6 +280,7 @@ class MapController(context: Context) {
             installedMaps = emptyList()
             installMapLayers(loaded)
             installOverlays(loaded)
+            applyNightMode(loaded)
             tryFit()
         }
     }
@@ -295,6 +310,21 @@ class MapController(context: Context) {
             if (firstOverlay != null) style.addLayerBelow(layer, firstOverlay) else style.addLayer(layer)
         }
         installedMaps = maps
+        applyNightMode(style)
+    }
+
+    /** Sets the night or day paint on every map raster and on the background. */
+    private fun applyNightMode(style: Style) {
+        val brightnessMax = if (nightMode) NIGHT_BRIGHTNESS_MAX else 1f
+        val saturation = if (nightMode) NIGHT_SATURATION else 0f
+        for (layer in style.layers) {
+            if (layer is RasterLayer && layer.id.startsWith(MAP_LAYER_PREFIX)) {
+                layer.setProperties(rasterBrightnessMax(brightnessMax), rasterSaturation(saturation))
+            }
+        }
+        style.getLayer(BACKGROUND_LAYER)?.setProperties(
+            backgroundColor(if (nightMode) NIGHT_BACKGROUND else DAY_BACKGROUND),
+        )
     }
 
     /**
@@ -584,7 +614,14 @@ class MapController(context: Context) {
             GPX_LINES, GPX_WAYPOINTS, SAVED_TRACK_LINE, TRACK_LINE, TARGET_LINE, TARGET_RING, COG_LINE, COG_TICKS, POSITION_ACCURACY, POSITION_DOT,
         )
 
-        private fun sourceId(id: String) = "map-$id-src"
-        private fun layerId(id: String) = "map-$id"
+        private const val MAP_LAYER_PREFIX = "map-"
+        private const val BACKGROUND_LAYER = "background"
+        private const val DAY_BACKGROUND = "#EDE9E0"
+        private const val NIGHT_BACKGROUND = "#1A1A1A"
+        private const val NIGHT_BRIGHTNESS_MAX = 0.45f
+        private const val NIGHT_SATURATION = -0.6f
+
+        private fun sourceId(id: String) = "$MAP_LAYER_PREFIX$id-src"
+        private fun layerId(id: String) = "$MAP_LAYER_PREFIX$id"
     }
 }

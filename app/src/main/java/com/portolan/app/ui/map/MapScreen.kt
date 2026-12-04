@@ -158,7 +158,7 @@ fun MapScreen(
                         IconButton(onClick = { menuOpen = true }) {
                             Icon(Icons.Default.MoreVert, contentDescription = "More")
                         }
-                        // More entries arrive with later steps (night mode, lock, ...).
+                        // More entries arrive with later steps (lock, ...).
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
                                 text = { Text("Full sheet") },
@@ -178,6 +178,18 @@ fun MapScreen(
                                     }
                                 },
                                 trailingIcon = { Checkbox(checked = settings.crop, onCheckedChange = null) },
+                            )
+                            // Red, dimmed field night mode; saved, and applied app-wide by MainActivity.
+                            DropdownMenuItem(
+                                text = { Text("Night mode") },
+                                onClick = {
+                                    val night = !settings.nightMode
+                                    scope.launch {
+                                        (context.applicationContext as PortolanApplication).container
+                                            .settingsRepository.update { it.copy(nightMode = night) }
+                                    }
+                                },
+                                trailingIcon = { Checkbox(checked = settings.nightMode, onCheckedChange = null) },
                             )
                             DropdownMenuItem(
                                 text = { Text("Tracks") },
@@ -314,6 +326,7 @@ private fun MapContent(
     }
 
     LaunchedEffect(controller, state.layer) { controller.showMaps(listOf(state.layer)) }
+    LaunchedEffect(controller, settings.nightMode) { controller.setNightMode(settings.nightMode) }
     // Showing the map together with a far-away position may need to zoom out past the map's
     // own minimum zoom; once asked for, that limit is lifted for this visit.
     var minZoomLifted by remember { mutableStateOf(false) }

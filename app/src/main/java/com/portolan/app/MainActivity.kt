@@ -6,10 +6,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
 import androidx.core.content.IntentCompat
 import com.portolan.app.ui.AppNav
 import com.portolan.app.ui.maps.MapListViewModel
 import com.portolan.app.ui.theme.PortolanTheme
+import kotlinx.coroutines.flow.map
 
 class MainActivity : ComponentActivity() {
     /** Activity-scoped; `AppNav` gets the same instance for the map list. */
@@ -17,8 +27,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val settingsRepository = (application as PortolanApplication).container.settingsRepository
         setContent {
-            PortolanTheme { AppNav() }
+            val nightFlow = remember { settingsRepository.settings.map { it.nightMode } }
+            val nightMode by nightFlow.collectAsState(initial = false)
+            PortolanTheme(nightMode = nightMode) {
+                Box(Modifier.fillMaxSize()) {
+                    AppNav()
+                    // Drawn last over everything; a plain Canvas takes no touches.
+                    if (nightMode) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            drawRect(color = NIGHT_TINT, blendMode = BlendMode.Multiply)
+                        }
+                    }
+                }
+            }
         }
         if (savedInstanceState == null) handleIntent(intent)
     }
@@ -41,5 +64,10 @@ class MainActivity : ComponentActivity() {
             "https", "http" -> mapListViewModel.importLink(uri.toString())
             else -> mapListViewModel.importUri(uri)
         }
+    }
+
+    private companion object {
+        /** Night mode's red filter over the whole activity (design: 0x99FF0000, multiply). */
+        val NIGHT_TINT = Color(0x99FF0000)
     }
 }
