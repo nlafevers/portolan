@@ -422,7 +422,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** a PDF copied into `Portolan/Maps` (from a computer or a Syncthing folder) appears after pull-to-refresh; **uninstall the app, reinstall it, choose the same folder: every map and setting comes back** (maps re-render).
 
-- [ ] **PT-3.5a** Add the QR payload and HTML link parsers (Commit: TBD)
+- [x] **PT-3.5a** Add the QR payload and HTML link parsers (Commit: TBD)
   - **Repos:** portolan
   - **Read:** none
   - **Edit:** app/src/main/java/com/portolan/app/domain/importer/QrPayload.kt, app/src/main/java/com/portolan/app/domain/importer/HtmlPdfLinks.kt, app/src/test/java/com/portolan/app/domain/importer/QrPayloadTest.kt
