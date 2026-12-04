@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon foreground: a north arrow over a chart square. The safe zone is the central 66dp circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Chart square outline -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.6"
+        android:strokeWidth="2.5"
+        android:pathData="M33,33 L75,33 L75,75 L33,75 Z" />
+    <!-- Grid lines on the chart -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.35"
+        android:strokeWidth="1.5"
+        android:pathData="M47,33 L47,75 M61,33 L61,75 M33,47 L75,47 M33,61 L75,61" />
+    <!-- North arrow: bright east half -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,24 L64,72 L54,64 Z" />
+    <!-- North arrow: shaded west half -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.55"
+        android:pathData="M54,24 L44,72 L54,64 Z" />
+</vector>
