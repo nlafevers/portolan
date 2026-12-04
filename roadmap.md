@@ -224,7 +224,7 @@ Acceptance criteria for Phase 1:
 
 Goal: pure-Kotlin code that turns a GeoPDF page into control points, a neatline and a page ↔ WGS 84 transform, for both encodings.
 
-- [ ] **PT-2.1** Implement Web Mercator, the homography and the georeference model (Commit: TBD)
+- [x] **PT-2.1** Implement Web Mercator, the homography and the georeference model (Commit: 90f758c)
   - **Repos:** portolan
   - **Read:** none
   - **Edit:** app/src/main/java/com/portolan/app/domain/geo/LatLon.kt, app/src/main/java/com/portolan/app/domain/geo/WebMercator.kt, app/src/main/java/com/portolan/app/domain/geo/Homography.kt, app/src/main/java/com/portolan/app/domain/geo/GeoReference.kt, app/src/test/java/com/portolan/app/domain/geo/HomographyTest.kt
