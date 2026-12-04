@@ -554,7 +554,7 @@ Goal: open a map, see it instantly, and see yourself on it.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** `GeodesyTest` passes; **(manual, on device)** at home with a Wild River map open, the arrow points toward the White Mountains with a plausible distance.
 
-- [ ] **PT-5.4a** Add coordinate formatting (Commit: TBD)
+- [x] **PT-5.4a** Add coordinate formatting (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/settings/Settings.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/nav/CoordinateFormat.kt, app/src/main/java/com/portolan/app/domain/nav/Mgrs.kt, app/src/test/java/com/portolan/app/domain/nav/CoordinateFormatTest.kt
