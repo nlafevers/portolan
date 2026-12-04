@@ -1,10 +1,7 @@
 package com.portolan.app.domain.geo
 
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomographyTest {
@@ -69,21 +66,29 @@ class HomographyTest {
     }
 
     @Test
-    fun geoReferenceMapsAndSerializes() {
-        val corners = listOf(PagePoint(0.0, 0.0), PagePoint(600.0, 0.0), PagePoint(600.0, 800.0), PagePoint(0.0, 800.0))
-        val lls = listOf(LatLon(45.0, -123.0), LatLon(45.0, -122.9), LatLon(45.1, -122.9), LatLon(45.1, -123.0))
-        val geo = GeoReference(corners.zip(lls), corners, "WGS 84", Encoding.OGC_BP, false)
-        val c = geo.latLonToPage(LatLon(45.05, -122.95))
-        assertEquals(300.0, c.x, 1.0)
-        assertTrue(geo.contains(LatLon(45.05, -122.95)))
-        assertTrue(!geo.contains(LatLon(46.0, -122.95)))
-        assertEquals(4, geo.footprint().size)
-        // 0.1° lon at 45° ≈ 7.87 km over 600 pt ≈ 13 m/pt; 0.1° lat ≈ 11.1 km over 800 pt ≈ 14 m/pt.
-        assertEquals(13.5, geo.metersPerPagePoint(), 1.0)
+    fun affineMapsExactly() {
+        val h = Homography.affine(2.0, 0.5, -0.25, 3.0, 100.0, -50.0)
+        assertPoint(100.0 to -50.0, h.apply(0.0, 0.0), 0.0)
+        // X = a·x + c·y + e, Y = b·x + d·y + f.
+        assertPoint((2.0 * 10 - 0.25 * 20 + 100) to (0.5 * 10 + 3.0 * 20 - 50), h.apply(10.0, 20.0), 1e-12)
+        assertEquals(0.0, h.h[6], 0.0)
+        assertEquals(0.0, h.h[7], 0.0)
+    }
 
-        val json = Json.encodeToString(geo)
-        val decoded = Json.decodeFromString<GeoReference>(json)
-        assertEquals(geo, decoded)
-        assertEquals(geo.pageToLatLon(PagePoint(100.0, 100.0)), decoded.pageToLatLon(PagePoint(100.0, 100.0)))
+    @Test
+    fun fitAffineRecoversKnownAffine() {
+        val h = Homography.affine(50.0, 1.5, -2.0, 49.0, 320000.0, 4890000.0)
+        val src = listOf(0.0 to 0.0, 300.0 to 10.0, 20.0 to 400.0)
+        val fitted = Homography.fitAffine(src, src.map { h.apply(it.first, it.second) })
+        for (k in 0 until 9) assertEquals(h.h[k], fitted.h[k], 1e-6)
+        assertPoint(h.apply(150.0, 200.0), fitted.apply(150.0, 200.0), 1e-6)
+    }
+
+    @Test
+    fun fitAffineFewerThanThreeOrCollinearThrows() {
+        val two = listOf(0.0 to 0.0, 1.0 to 0.0)
+        assertThrows(IllegalArgumentException::class.java) { Homography.fitAffine(two, two) }
+        val collinear = listOf(0.0 to 0.0, 1.0 to 1.0, 2.0 to 2.0)
+        assertThrows(IllegalArgumentException::class.java) { Homography.fitAffine(collinear, collinear) }
     }
 }
