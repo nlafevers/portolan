@@ -301,6 +301,16 @@ private fun MapContent(
         if (follow) controller.panTo(f.latitude, f.longitude)
     }
 
+    // Range/bearing target: a tap on the map sets or moves it (saved in settings); Clear removes it.
+    val navTarget = settings.navTarget
+    DisposableEffect(controller, settingsRepository) {
+        controller.onMapClick = { lat, lon ->
+            scope.launch { settingsRepository.update { it.copy(navTarget = LatLon(lat, lon)) } }
+        }
+        onDispose { controller.onMapClick = null }
+    }
+    LaunchedEffect(controller, navTarget) { controller.showTarget(navTarget?.lat, navTarget?.lon) }
+
     // Keep the screen on while the map is visible, when the setting asks for it.
     val view = LocalView.current
     DisposableEffect(view, keepScreenOn) {
@@ -404,6 +414,17 @@ private fun MapContent(
                     )
                 }
             }
+        }
+        if (navTarget != null) {
+            val f = fix?.takeIf { hasLocation }
+            TargetPanel(
+                target = navTarget,
+                position = f?.let { LatLon(it.latitude, it.longitude) },
+                sogMps = f?.takeIf { it.hasSpeed() }?.speed?.toDouble(),
+                settings = settings,
+                declinationDeg = declinationDeg,
+                onClear = { scope.launch { settingsRepository.update { it.copy(navTarget = null) } } },
+            )
         }
         Hud(
             fix = fix,

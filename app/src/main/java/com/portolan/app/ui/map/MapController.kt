@@ -12,16 +12,22 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.gestures.MoveGestureDetector
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleOpacity
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.android.style.layers.PropertyFactory.lineCap
+import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
 import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import kotlin.math.cos
 import kotlin.math.pow
@@ -70,12 +76,16 @@ class MapController(context: Context) {
     private var pendingFit: Pair<GeoBounds, Int>? = null
     private var pendingCamera: CameraState? = null
     private var position: PositionMark? = null
+    private var target: Pair<Double, Double>? = null
 
     /** Called when the user starts panning the map with a gesture (not on programmatic moves). */
     var onUserPan: (() -> Unit)? = null
 
     /** Called whenever the camera moves or comes to rest, for UI drawn over the map. */
     var onCameraChange: (() -> Unit)? = null
+
+    /** Called with (lat, lon) when the user taps the map itself (Compose controls take their own taps). */
+    var onMapClick: ((Double, Double) -> Unit)? = null
 
     init {
         MapLibre.getInstance(context.applicationContext)
@@ -92,6 +102,11 @@ class MapController(context: Context) {
                 onCameraChange?.invoke()
             }
             m.addOnCameraIdleListener { onCameraChange?.invoke() }
+            m.addOnMapClickListener { point ->
+                val listener = onMapClick ?: return@addOnMapClickListener false
+                listener(point.latitude, point.longitude)
+                true
+            }
             m.addOnMoveListener(object : MapLibreMap.OnMoveListener {
                 override fun onMoveBegin(detector: MoveGestureDetector) {
                     onUserPan?.invoke()
@@ -155,6 +170,15 @@ class MapController(context: Context) {
         style?.let { updatePosition(it) }
     }
 
+    /**
+     * Shows the range/bearing target at ([lat], [lon]) as a ring, with a straight line to it from
+     * the position when there is one; null hides both.
+     */
+    fun showTarget(lat: Double?, lon: Double?) {
+        target = if (lat != null && lon != null) lat to lon else null
+        style?.let { updateTarget(it) }
+    }
+
     /** Pans the camera to ([lat], [lon]) with a short animation, keeping zoom and bearing. */
     fun panTo(lat: Double, lon: Double) {
         val m = map ?: return
@@ -180,6 +204,7 @@ class MapController(context: Context) {
     fun onLowMemory() = mapView.onLowMemory()
     fun onDestroy() {
         onUserPan = null
+        onMapClick = null
         style = null
         map = null
         mapView.onDestroy()
@@ -228,6 +253,25 @@ class MapController(context: Context) {
      * from the last data it was given, so a style reload never loses an overlay.
      */
     private fun installOverlays(style: Style) {
+        // Range/bearing target: the line from the position, then the ring. Below the position.
+        style.addSource(GeoJsonSource(TARGET_LINE_SRC, FeatureCollection.fromFeatures(emptyList())))
+        style.addSource(GeoJsonSource(TARGET_SRC, FeatureCollection.fromFeatures(emptyList())))
+        style.addLayer(
+            LineLayer(TARGET_LINE, TARGET_LINE_SRC).withProperties(
+                lineColor(TARGET_MAGENTA),
+                lineWidth(TARGET_LINE_WIDTH),
+                lineCap(Property.LINE_CAP_ROUND),
+            ),
+        )
+        style.addLayer(
+            CircleLayer(TARGET_RING, TARGET_SRC).withProperties(
+                circleRadius(TARGET_RING_RADIUS),
+                circleOpacity(0f),
+                circleStrokeColor(TARGET_MAGENTA),
+                circleStrokeWidth(TARGET_RING_STROKE),
+            ),
+        )
+        updateTarget(style)
         // Position: accuracy circle under the dot. Circle layers only, never a SymbolLayer.
         style.addSource(GeoJsonSource(POSITION_SRC, FeatureCollection.fromFeatures(emptyList())))
         style.addLayer(
@@ -248,7 +292,29 @@ class MapController(context: Context) {
         updatePosition(style)
     }
 
+    /** Redraws the target ring and its line from the current position and target. */
+    private fun updateTarget(style: Style) {
+        val ring = style.getSourceAs<GeoJsonSource>(TARGET_SRC) ?: return
+        val line = style.getSourceAs<GeoJsonSource>(TARGET_LINE_SRC) ?: return
+        val t = target
+        if (t == null) {
+            ring.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+            line.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+            return
+        }
+        ring.setGeoJson(Point.fromLngLat(t.second, t.first))
+        val p = position
+        if (p == null) {
+            line.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+        } else {
+            line.setGeoJson(
+                LineString.fromLngLats(listOf(Point.fromLngLat(p.lon, p.lat), Point.fromLngLat(t.second, t.first))),
+            )
+        }
+    }
+
     private fun updatePosition(style: Style) {
+        updateTarget(style)
         val source = style.getSourceAs<GeoJsonSource>(POSITION_SRC) ?: return
         val p = position
         if (p == null) {
@@ -313,8 +379,17 @@ class MapController(context: Context) {
         private const val ACCURACY_OPACITY = 0.15f
         private const val MAX_ACCURACY_PX = 5000.0
 
+        private const val TARGET_SRC = "target-src"
+        private const val TARGET_LINE_SRC = "target-line-src"
+        private const val TARGET_LINE = "target-line"
+        private const val TARGET_RING = "target-ring"
+        private const val TARGET_MAGENTA = "#D81B60"
+        private const val TARGET_LINE_WIDTH = 3f
+        private const val TARGET_RING_RADIUS = 10f
+        private const val TARGET_RING_STROKE = 3f
+
         /** Overlay layer ids, bottom to top. Map rasters always go below the first present one. */
-        private val OVERLAY_LAYERS: List<String> = listOf(POSITION_ACCURACY, POSITION_DOT)
+        private val OVERLAY_LAYERS: List<String> = listOf(TARGET_LINE, TARGET_RING, POSITION_ACCURACY, POSITION_DOT)
 
         private fun sourceId(id: String) = "map-$id-src"
         private fun layerId(id: String) = "map-$id"
