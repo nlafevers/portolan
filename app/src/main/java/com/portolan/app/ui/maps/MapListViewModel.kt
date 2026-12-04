@@ -1,6 +1,7 @@
 package com.portolan.app.ui.maps
 
 import android.Manifest
+import android.app.Activity
 import android.app.Application
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -17,11 +18,14 @@ import com.portolan.app.data.db.MapEntity
 import com.portolan.app.data.importer.ImportResult
 import com.portolan.app.data.importer.LinkDownloader
 import com.portolan.app.data.importer.MapImporter
+import com.portolan.app.data.importer.QrScanner
+import com.portolan.app.data.importer.ScannerUnavailableException
 import com.portolan.app.data.settings.SettingsRepository
 import com.portolan.app.data.settings.settingsDataStore
 import com.portolan.app.data.storage.FolderScanner
 import com.portolan.app.domain.geo.GeoReference
 import com.portolan.app.domain.geo.LatLon
+import com.portolan.app.domain.importer.QrPayload
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +51,9 @@ import kotlinx.serialization.json.Json
 /** One row of the map list. */
 data class MapListItem(val map: MapEntity, val youAreHere: Boolean)
 
+/** A link led to a web page rather than a PDF: [message] for the snackbar, [pageUrl] to open. */
+data class WebPageMessage(val message: String, val pageUrl: String)
+
 class MapListViewModel(
     private val mapRepository: MapRepository,
     private val mapImporter: MapImporter,
@@ -60,6 +67,7 @@ class MapListViewModel(
     private val location = MutableStateFlow<LatLon?>(null)
     private val georefCache = HashMap<String, Pair<String, GeoReference?>>()
     private val messageChannel = Channel<String>(Channel.BUFFERED)
+    private val webPageChannel = Channel<WebPageMessage>(Channel.BUFFERED)
     private val _linkProgress = MutableStateFlow<Float?>(null)
     private var linkJob: Job? = null
     private val _refreshing = MutableStateFlow(false)
@@ -69,6 +77,9 @@ class MapListViewModel(
 
     /** One-off sentences for the snackbar. */
     val messages: Flow<String> = messageChannel.receiveAsFlow()
+
+    /** One-off "this link is a web page" events, shown with an "Open in browser" action. */
+    val webPages: Flow<WebPageMessage> = webPageChannel.receiveAsFlow()
 
     /** Maps in display order; null until the first load. */
     val items: StateFlow<List<MapListItem>?> =
@@ -156,6 +167,8 @@ class MapListViewModel(
                 messageChannel.send(messageFor(mapImporter.importExternal(fileUri, name)))
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: LinkDownloader.NotAPdfException) {
+                webPageChannel.send(WebPageMessage(e.message ?: "This link opens a web page.", e.pageUrl))
             } catch (e: LinkDownloader.DownloadException) {
                 messageChannel.send(e.message ?: "The map could not be downloaded.")
             } catch (_: Exception) {
@@ -198,6 +211,32 @@ class MapListViewModel(
             if (!mapRepository.delete(id, deleteFile)) {
                 messageChannel.send("The map was removed, but its PDF could not be deleted.")
             }
+        }
+    }
+
+    /**
+     * Scans a QR code with [activity] (used only for this call) and acts on it: a map link is
+     * imported like [importLink]; plain text is returned for the screen to show. Returns null
+     * when the scan was cancelled, failed (reported in the snackbar) or started an import.
+     */
+    suspend fun scanQrCode(activity: Activity): String? {
+        val raw = try {
+            QrScanner.scan(activity)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ScannerUnavailableException) {
+            messageChannel.send(e.message ?: "The QR scanner is not available.")
+            return null
+        } catch (_: Exception) {
+            messageChannel.send("The QR scanner failed.")
+            return null
+        } ?: return null
+        return when (val payload = QrPayload.parse(raw)) {
+            is QrPayload.MapUrl -> {
+                importLink(payload.url)
+                null
+            }
+            is QrPayload.Text -> payload.text
         }
     }
 

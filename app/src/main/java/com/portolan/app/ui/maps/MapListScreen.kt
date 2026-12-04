@@ -1,6 +1,7 @@
 package com.portolan.app.ui.maps
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -8,6 +9,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -52,6 +54,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,6 +66,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,6 +74,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,6 +89,7 @@ import com.portolan.app.data.storage.PortolanFolder
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The list of imported maps, with the "Add map" entry points. */
@@ -99,15 +106,28 @@ fun MapListScreen(
     val linkProgress by viewModel.linkProgress.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val activity = LocalActivity.current
+    val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
 
     var addMenuOpen by remember { mutableStateOf(false) }
     var linkDialogOpen by rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<MapEntity?>(null) }
     var deleting by remember { mutableStateOf<MapEntity?>(null) }
+    var scannedText by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(it) }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.webPages.collect { page ->
+            launch {
+                val result = snackbar.showSnackbar(page.message, actionLabel = "Open in browser", withDismissAction = true)
+                if (result == SnackbarResult.ActionPerformed) {
+                    openInBrowser(context, page.pageUrl)?.let(viewModel::showMessage)
+                }
+            }
+        }
     }
 
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -141,6 +161,17 @@ fun MapListScreen(
                         onClick = {
                             addMenuOpen = false
                             pickFile.launch(arrayOf(MapImporter.PDF_MIME))
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Scan a QR code") },
+                        onClick = {
+                            addMenuOpen = false
+                            if (activity == null) {
+                                viewModel.showMessage("The QR scanner failed.")
+                            } else {
+                                scope.launch { viewModel.scanQrCode(activity)?.let { scannedText = it } }
+                            }
                         },
                     )
                     DropdownMenuItem(
@@ -199,6 +230,9 @@ fun MapListScreen(
                 viewModel.importLink(url)
             },
         )
+    }
+    scannedText?.let { text ->
+        ScannedTextDialog(text = text, onDismiss = { scannedText = null })
     }
     renaming?.let { map ->
         RenameDialog(
@@ -386,6 +420,28 @@ private fun LinkDialog(onDismiss: () -> Unit, onImport: (String) -> Unit) {
     )
 }
 
+/** Shows the plain text of a scanned QR code, with Copy and Close. */
+@Composable
+private fun ScannedTextDialog(text: String, onDismiss: () -> Unit) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("QR code text") },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(text, style = MaterialTheme.typography.bodyMedium)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("QR code text", text))) }
+            }) { Text("Copy") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
+}
+
 @Composable
 private fun RenameDialog(initial: String, onDismiss: () -> Unit, onRename: (String) -> Unit) {
     var title by rememberSaveable { mutableStateOf(initial) }
@@ -444,6 +500,17 @@ private fun openMapsFolder(context: Context, folderUri: String?): String? {
         "Open the Files app and go to Portolan/Maps."
     } catch (_: SecurityException) {
         "Open the Files app and go to Portolan/Maps."
+    }
+}
+
+/** Opens [url] in a browser. Returns a sentence for the snackbar when none can open it. */
+private fun openInBrowser(context: Context, url: String): String? {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return try {
+        context.startActivity(intent)
+        null
+    } catch (_: ActivityNotFoundException) {
+        "No app can open this link."
     }
 }
 
