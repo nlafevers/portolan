@@ -1,10 +1,8 @@
 package com.portolan.app.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -12,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -26,6 +23,7 @@ import com.portolan.app.ui.maps.MapListViewModel
 import com.portolan.app.ui.settings.SettingsScreen
 import com.portolan.app.ui.setup.FolderSetupScreen
 import com.portolan.app.ui.sheet.SheetScreen
+import com.portolan.app.ui.tracks.TracksScreen
 
 /**
  * The app's navigation graph. [mapListViewModel] defaults to the activity-scoped instance, the
@@ -78,6 +76,7 @@ fun AppNav(mapListViewModel: MapListViewModel = viewModel(factory = MapListViewM
                     onBack = { navController.popBackStack() },
                     onOpenSheet = { id -> navController.navigate("sheet/$id") },
                     onOpenSettings = { navController.navigate("settings") },
+                    onOpenTracks = { navController.navigate("tracks") },
                 )
             }
             composable("sheet/{id}") { entry ->
@@ -86,7 +85,23 @@ fun AppNav(mapListViewModel: MapListViewModel = viewModel(factory = MapListViewM
                     onBack = { navController.popBackStack() },
                 )
             }
-            composable("tracks") { Placeholder("Tracks") }
+            composable("tracks") {
+                TracksScreen(
+                    onBack = { navController.popBackStack() },
+                    onShowOnMap = { mapId ->
+                        // Back to the map the list was opened from; otherwise open a map covering the track.
+                        when {
+                            navController.previousBackStackEntry?.destination?.route == "map/{id}" ->
+                                navController.popBackStack()
+                            mapId != null -> {
+                                navController.navigate("map/$mapId") { popUpTo("tracks") { inclusive = true } }
+                                true
+                            }
+                            else -> false
+                        }
+                    },
+                )
+            }
             composable("settings") { SettingsScreen(onBack = { navController.popBackStack() }) }
         }
     }
@@ -94,10 +109,3 @@ fun AppNav(mapListViewModel: MapListViewModel = viewModel(factory = MapListViewM
 
 /** The folder setup route, shown whenever the Portolan folder is unset or its permission is gone. */
 private const val SETUP = "setup"
-
-@Composable
-private fun Placeholder(text: String) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(text)
-    }
-}

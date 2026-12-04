@@ -51,9 +51,12 @@ class AppContainer(private val context: Context) {
     /** Magnetic declination for `°M` bearings. */
     val declinationProvider: DeclinationProvider = AndroidDeclination
 
-    /** Scans the Portolan folder's `Maps/` (used by Settings after a folder change). */
+    /** Scans the Portolan folder's `Maps/`, `Tracks/` and `Overlays/`. */
     val folderScanner: FolderScanner by lazy {
-        FolderScanner(::portolanFolder, mapImporter, mapRepository, context.settingsDataStore)
+        FolderScanner(
+            ::portolanFolder, mapImporter, mapRepository, context.settingsDataStore,
+            database.trackDao(), context.contentResolver,
+        )
     }
 
     /** Records tracks; driven by `TrackingService`, observed by the map. */

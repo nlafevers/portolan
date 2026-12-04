@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,9 +74,13 @@ import com.portolan.app.R
 import com.portolan.app.data.location.LocationRepository
 import com.portolan.app.data.settings.NorthReference
 import com.portolan.app.data.settings.Profile
+import com.portolan.app.data.settings.settingsDataStore
 import com.portolan.app.data.track.TrackingService
 import com.portolan.app.domain.geo.LatLon
 import com.portolan.app.domain.nav.CogVector
+import com.portolan.app.domain.nav.CoordinateFormat
+import com.portolan.app.ui.tracks.OverlayVisibility
+import com.portolan.app.ui.tracks.TrackSelection
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -86,6 +91,7 @@ fun MapScreen(
     onBack: () -> Unit,
     onOpenSheet: (String) -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenTracks: () -> Unit = {},
     viewModel: MapViewModel = viewModel(factory = MapViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsState()
@@ -97,6 +103,7 @@ fun MapScreen(
     }
     var menuOpen by remember { mutableStateOf(false) }
     val settings by viewModel.settings.collectAsState()
+    val shownTrack by TrackSelection.shown.collectAsState()
     val scope = rememberCoroutineScope()
 
     // Location permission: asked here, the first time a map opens in this visit (never from the
@@ -173,6 +180,22 @@ fun MapScreen(
                                 trailingIcon = { Checkbox(checked = settings.crop, onCheckedChange = null) },
                             )
                             DropdownMenuItem(
+                                text = { Text("Tracks") },
+                                onClick = {
+                                    menuOpen = false
+                                    onOpenTracks()
+                                },
+                            )
+                            shownTrack?.let { t ->
+                                DropdownMenuItem(
+                                    text = { Text("Hide ${t.name}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    onClick = {
+                                        menuOpen = false
+                                        TrackSelection.hide()
+                                    },
+                                )
+                            }
+                            DropdownMenuItem(
                                 text = { Text("Settings") },
                                 onClick = {
                                     menuOpen = false
@@ -206,6 +229,7 @@ fun MapScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MapContent(
     state: MapUiState.Ready,
@@ -228,6 +252,13 @@ private fun MapContent(
     val settingsRepository = container.settingsRepository
     val activeTrack by container.trackRecorder.active.collectAsState()
     val recording = activeTrack != null
+    val shownTrack by TrackSelection.shown.collectAsState()
+    val overlayRows by remember(container) { container.database.trackDao().observeOverlays() }
+        .collectAsState(initial = emptyList())
+    val hiddenOverlays by remember(context) { OverlayVisibility.hidden(context.settingsDataStore) }
+        .collectAsState(initial = emptySet())
+    // The GPX waypoint whose name is shown in the bottom sheet: (name, lat, lon).
+    var waypoint by remember { mutableStateOf<Triple<String, Double, Double>?>(null) }
     // Recording runs in TrackingService. On Android 13+ the notification permission is asked
     // first; recording starts whatever the answer (the service runs without a visible
     // notification when it is refused).
@@ -334,6 +365,33 @@ private fun MapContent(
     }
     // The live line of the track being recorded, redrawn as each point is kept.
     LaunchedEffect(controller, activeTrack?.points) { controller.showTrack(activeTrack?.points.orEmpty()) }
+    // GPX overlays switched on in the track list.
+    LaunchedEffect(controller, overlayRows, hiddenOverlays) {
+        controller.showOverlays(overlayRows.filter { it.id !in hiddenOverlays }.map { it.geojson })
+    }
+    DisposableEffect(controller) {
+        controller.onWaypointClick = { name, lat, lon -> waypoint = Triple(name, lat, lon) }
+        onDispose { controller.onWaypointClick = null }
+    }
+    // A saved track chosen in the track list; the camera fits it once, right after it was chosen.
+    LaunchedEffect(controller, shownTrack) {
+        val t = shownTrack
+        controller.showSavedTrack(t?.points.orEmpty())
+        if (t != null && TrackSelection.consumeFit()) {
+            viewModel.setFollow(false)
+            minZoomLifted = true
+            controller.setZoomRange(0.0, state.maxZoom.toDouble())
+            controller.fitBounds(
+                GeoBounds(
+                    west = t.points.minOf { it.lon },
+                    south = t.points.minOf { it.lat },
+                    east = t.points.maxOf { it.lon },
+                    north = t.points.maxOf { it.lat },
+                ),
+                paddingPx,
+            )
+        }
+    }
     LaunchedEffect(controller, fix, follow) {
         val f = fix ?: return@LaunchedEffect
         if (follow) controller.panTo(f.latitude, f.longitude)
@@ -485,6 +543,19 @@ private fun MapContent(
             cogDeg = course?.cogDeg,
             onCycleFormat = viewModel::cycleCoordinateFormat,
         )
+    }
+
+    // A tapped GPX waypoint's name, in a bottom sheet (the map has no text layers).
+    waypoint?.let { (name, lat, lon) ->
+        ModalBottomSheet(onDismissRequest = { waypoint = null }) {
+            Column(modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
+                Text(name.ifBlank { "Waypoint" }, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    CoordinateFormat.format(LatLon(lat, lon), settings.coordinateStyle()),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
 }
 

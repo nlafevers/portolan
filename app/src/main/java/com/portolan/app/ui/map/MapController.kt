@@ -1,6 +1,7 @@
 package com.portolan.app.ui.map
 
 import android.content.Context
+import android.graphics.RectF
 import android.os.Bundle
 import com.portolan.app.domain.geo.LatLon
 import com.portolan.app.domain.nav.CogVector
@@ -13,6 +14,7 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.gestures.MoveGestureDetector
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
@@ -66,7 +68,8 @@ data class MapLayerSpec(
  * show (map rasters, camera limits, overlays) so that a style reload can install it again.
  *
  * Layer order, bottom to top: the style's background, the map rasters (`map-<id>`, in the order
- * given to [showMaps]), then the overlays in the canonical order of [installOverlays].
+ * given to [showMaps]), then the overlays in the canonical order of [installOverlays]: GPX overlays,
+ * saved track, recorded track, target, COG, position.
  */
 class MapController(context: Context) {
 
@@ -84,6 +87,8 @@ class MapController(context: Context) {
     private var target: Pair<Double, Double>? = null
     private var course: CogVector? = null
     private var track: List<LatLon> = emptyList()
+    private var savedTrack: List<LatLon> = emptyList()
+    private var overlays: List<String> = emptyList()
 
     /** Called when the user starts panning the map with a gesture (not on programmatic moves). */
     var onUserPan: (() -> Unit)? = null
@@ -93,6 +98,14 @@ class MapController(context: Context) {
 
     /** Called with (lat, lon) when the user taps the map itself (Compose controls take their own taps). */
     var onMapClick: ((Double, Double) -> Unit)? = null
+
+    /**
+     * Called with (name, lat, lon) when a tap lands on a GPX waypoint; such a tap does not reach
+     * [onMapClick]. The name is empty when the waypoint has none.
+     */
+    var onWaypointClick: ((String, Double, Double) -> Unit)? = null
+
+    private val touchSlopPx = WAYPOINT_HIT_DP * context.resources.displayMetrics.density
 
     init {
         MapLibre.getInstance(context.applicationContext)
@@ -110,6 +123,7 @@ class MapController(context: Context) {
             }
             m.addOnCameraIdleListener { onCameraChange?.invoke() }
             m.addOnMapClickListener { point ->
+                if (waypointAt(m, point)) return@addOnMapClickListener true
                 val listener = onMapClick ?: return@addOnMapClickListener false
                 listener(point.latitude, point.longitude)
                 true
@@ -198,6 +212,21 @@ class MapController(context: Context) {
         style?.let { updateTrack(it) }
     }
 
+    /** Shows [points] as a saved track chosen in the track list; an empty list hides it. */
+    fun showSavedTrack(points: List<LatLon>) {
+        savedTrack = points
+        style?.let { updateSavedTrack(it) }
+    }
+
+    /**
+     * Shows the GPX overlays: each string is a GeoJSON FeatureCollection of lines and waypoints
+     * (`OverlayEntity.geojson`), drawn purple. An empty list hides them all.
+     */
+    fun showOverlays(geojson: List<String>) {
+        overlays = geojson
+        style?.let { updateOverlays(it) }
+    }
+
     /** Pans the camera to ([lat], [lon]) with a short animation, keeping zoom and bearing. */
     fun panTo(lat: Double, lon: Double) {
         val m = map ?: return
@@ -224,6 +253,7 @@ class MapController(context: Context) {
     fun onDestroy() {
         onUserPan = null
         onMapClick = null
+        onWaypointClick = null
         style = null
         map = null
         mapView.onDestroy()
@@ -272,7 +302,37 @@ class MapController(context: Context) {
      * from the last data it was given, so a style reload never loses an overlay.
      */
     private fun installOverlays(style: Style) {
-        // The track being recorded: the lowest overlay, so target, COG and position draw over it.
+        // GPX overlays: purple lines, then waypoint circles. The lowest overlays.
+        style.addSource(GeoJsonSource(GPX_SRC, FeatureCollection.fromFeatures(emptyList())))
+        style.addLayer(
+            LineLayer(GPX_LINES, GPX_SRC).withProperties(
+                lineColor(OVERLAY_PURPLE),
+                lineWidth(GPX_LINE_WIDTH),
+                lineCap(Property.LINE_CAP_ROUND),
+                lineJoin(Property.LINE_JOIN_ROUND),
+            ).withFilter(Expression.eq(Expression.geometryType(), Expression.literal("LineString"))),
+        )
+        style.addLayer(
+            CircleLayer(GPX_WAYPOINTS, GPX_SRC).withProperties(
+                circleColor(OVERLAY_PURPLE),
+                circleRadius(WAYPOINT_RADIUS),
+                circleStrokeColor(DOT_STROKE),
+                circleStrokeWidth(WAYPOINT_STROKE),
+            ).withFilter(Expression.eq(Expression.geometryType(), Expression.literal("Point"))),
+        )
+        updateOverlays(style)
+        // A saved track chosen in the track list, under the track being recorded.
+        style.addSource(GeoJsonSource(SAVED_TRACK_SRC, FeatureCollection.fromFeatures(emptyList())))
+        style.addLayer(
+            LineLayer(SAVED_TRACK_LINE, SAVED_TRACK_SRC).withProperties(
+                lineColor(SAVED_TRACK_BROWN),
+                lineWidth(TRACK_LINE_WIDTH),
+                lineCap(Property.LINE_CAP_ROUND),
+                lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+        )
+        updateSavedTrack(style)
+        // The track being recorded: under the target, COG and position draw over it.
         style.addSource(GeoJsonSource(TRACK_SRC, FeatureCollection.fromFeatures(emptyList())))
         style.addLayer(
             LineLayer(TRACK_LINE, TRACK_SRC).withProperties(
@@ -372,6 +432,37 @@ class MapController(context: Context) {
         source.setGeoJson(LineString.fromLngLats(points.map { Point.fromLngLat(it.lon, it.lat) }))
     }
 
+    private fun updateSavedTrack(style: Style) {
+        val source = style.getSourceAs<GeoJsonSource>(SAVED_TRACK_SRC) ?: return
+        val points = savedTrack
+        if (points.size < 2) {
+            source.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+            return
+        }
+        source.setGeoJson(LineString.fromLngLats(points.map { Point.fromLngLat(it.lon, it.lat) }))
+    }
+
+    private fun updateOverlays(style: Style) {
+        val source = style.getSourceAs<GeoJsonSource>(GPX_SRC) ?: return
+        val features = overlays.flatMap { json ->
+            runCatching { FeatureCollection.fromJson(json).features().orEmpty() }.getOrDefault(emptyList())
+        }
+        source.setGeoJson(FeatureCollection.fromFeatures(features))
+    }
+
+    /** Reports a tap on a GPX waypoint to [onWaypointClick]; returns whether there was one. */
+    private fun waypointAt(m: MapLibreMap, point: LatLng): Boolean {
+        val listener = onWaypointClick ?: return false
+        if (overlays.isEmpty()) return false
+        val p = m.projection.toScreenLocation(point)
+        val box = RectF(p.x - touchSlopPx, p.y - touchSlopPx, p.x + touchSlopPx, p.y + touchSlopPx)
+        val hit = m.queryRenderedFeatures(box, GPX_WAYPOINTS).firstOrNull() ?: return false
+        val geometry = hit.geometry() as? Point ?: return false
+        val name = if (hit.hasNonNullValueForProperty("name")) hit.getStringProperty("name") else ""
+        listener(name, geometry.latitude(), geometry.longitude())
+        return true
+    }
+
     private fun updateCourse(style: Style) {
         val line = style.getSourceAs<GeoJsonSource>(COG_LINE_SRC) ?: return
         val ticks = style.getSourceAs<GeoJsonSource>(COG_TICKS_SRC) ?: return
@@ -467,6 +558,19 @@ class MapController(context: Context) {
         private const val TRACK_ORANGE = "#F57C00"
         private const val TRACK_LINE_WIDTH = 4f
 
+        private const val GPX_SRC = "gpx-src"
+        private const val GPX_LINES = "gpx-lines"
+        private const val GPX_WAYPOINTS = "gpx-waypoints"
+        private const val OVERLAY_PURPLE = "#7B1FA2"
+        private const val GPX_LINE_WIDTH = 3f
+        private const val WAYPOINT_RADIUS = 6f
+        private const val WAYPOINT_STROKE = 2f
+        private const val WAYPOINT_HIT_DP = 16f
+
+        private const val SAVED_TRACK_SRC = "saved-track-src"
+        private const val SAVED_TRACK_LINE = "saved-track"
+        private const val SAVED_TRACK_BROWN = "#8D4E00"
+
         private const val COG_LINE_SRC = "cog-line-src"
         private const val COG_TICKS_SRC = "cog-ticks-src"
         private const val COG_LINE = "cog-line"
@@ -477,7 +581,7 @@ class MapController(context: Context) {
 
         /** Overlay layer ids, bottom to top. Map rasters always go below the first present one. */
         private val OVERLAY_LAYERS: List<String> = listOf(
-            TRACK_LINE, TARGET_LINE, TARGET_RING, COG_LINE, COG_TICKS, POSITION_ACCURACY, POSITION_DOT,
+            GPX_LINES, GPX_WAYPOINTS, SAVED_TRACK_LINE, TRACK_LINE, TARGET_LINE, TARGET_RING, COG_LINE, COG_TICKS, POSITION_ACCURACY, POSITION_DOT,
         )
 
         private fun sourceId(id: String) = "map-$id-src"
