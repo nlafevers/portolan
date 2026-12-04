@@ -131,7 +131,7 @@ Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit 
   - **Verify:** `bash -l -c 'java -version 2>&1 | grep -v "Picked up" | head -1; echo JAVA_HOME=$JAVA_HOME; which sdkmanager; sdkmanager --list_installed 2>/dev/null | grep -E "platforms[;/]android-36|build-tools[;/]36.0.0|platform-tools"'` (a self-updated `sdkmanager` prints `/`-delimited package names, hence `[;/]`)
   - **Done when:** `java -version` reports 21.x; `JAVA_HOME` points at the JDK 21 directory; `which sdkmanager` resolves under `$ANDROID_HOME/cmdline-tools/latest/bin`; the three SDK packages are listed; `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest` passes in a fresh login shell (the Phase 0 build files are already committed).
 
-- [x] **PT-0.2** Create the Gradle wrapper, root build files, version catalog and gitignore (Commit: f2aec44)
+- [x] **PT-0.2** Create the Gradle wrapper, root build files, version catalog and gitignore (Commit: 4e15a15)
   - **Repos:** portolan
   - **Read:** none (completed; the committed files are authoritative)
   - **Edit:** gradlew, gradlew.bat, gradle/wrapper/gradle-wrapper.jar, gradle/wrapper/gradle-wrapper.properties, settings.gradle.kts, build.gradle.kts, gradle.properties, gradle/libs.versions.toml, .gitignore
@@ -152,7 +152,7 @@ Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew --version`
   - **Done when:** the wrapper reports Gradle 8.14.5; `git status` shows no build output.
 
-- [x] **PT-0.3** Add the `app` module with an empty Compose screen and a smoke test (Commit: c2608bc)
+- [x] **PT-0.3** Add the `app` module with an empty Compose screen and a smoke test (Commit: 5876c4a)
   - **Repos:** portolan
   - **Read:** none (completed; the committed files are authoritative)
   - **Edit:** app/build.gradle.kts, app/src/main/AndroidManifest.xml, app/src/main/java/com/portolan/app/PortolanApplication.kt, app/src/main/java/com/portolan/app/AppContainer.kt, app/src/main/java/com/portolan/app/MainActivity.kt, app/src/main/java/com/portolan/app/ui/theme/Theme.kt, app/src/main/res/values/strings.xml, app/src/main/res/xml/network_security_config.xml, app/src/main/res/xml/file_paths.xml, launcher icon resources, app/src/test/java/com/portolan/app/SmokeTest.kt
@@ -167,7 +167,7 @@ Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build succeeds and `SmokeTest` passes; **(manual, on device)** the app launches and shows "Portolan".
 
-- [x] **PT-0.4** Add the GeoPDF test fixtures and the fixture generator (Commit: 6634120)
+- [x] **PT-0.4** Add the GeoPDF test fixtures and the fixture generator (Commit: 247fbfb)
   - **Repos:** portolan
   - **Read:** app/src/test/resources/fixtures/README.md (already in the repo from the planning pass)
   - **Edit:** none, unless a file is missing
@@ -376,7 +376,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device, possible only once PT-3.4b adds the folder setup)** a map imported from the picker or a share shows in the list with its title and size.
 
-- [ ] **PT-3.3** Add the map list screen and the "Add map" entry points (Commit: TBD)
+- [x] **PT-3.3** Add the map list screen and the "Add map" entry points (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/importer/MapImporter.kt, app/src/main/java/com/portolan/app/MainActivity.kt, app/src/main/java/com/portolan/app/AppContainer.kt, app/src/main/java/com/portolan/app/PortolanApplication.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/AppNav.kt, app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt, app/src/main/java/com/portolan/app/MainActivity.kt, app/src/main/AndroidManifest.xml
