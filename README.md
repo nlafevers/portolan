@@ -20,6 +20,16 @@ Portolan is a backup and convenience tool. It is not certified for navigation (s
 - **Tracks:** record with one button, keep recording with the screen off, and export as GPX. Import GPX tracks and waypoints as overlays.
 - **Field hardening:** red/black night mode, a touch lock for rain and pockets, a GPS interval setting, and sheet quilting (every map that covers the view is drawn at once).
 
+## Installing
+
+Signed APKs are published on the [Releases page](https://github.com/nlafevers/portolan/releases).
+
+1. On your phone, open the latest release and download `portolan-<version>.apk`.
+2. Open the downloaded file. Android asks you to allow installs from your browser or file manager; allow it, then tap **Install**.
+3. To update later, install the newer APK the same way. Your maps, tracks and settings are kept. [Obtainium](https://github.com/ImranR98/Obtainium) can watch this repository and offer updates automatically.
+
+Portolan needs Android 8.0 (API 26) or newer and Google Play Services.
+
 ## Your files
 
 On first launch Portolan asks you to choose a folder, for example `Documents/Portolan`. Everything you would miss lives there as ordinary files:
@@ -76,7 +86,9 @@ Requirements: JDK 21 and the Android SDK with `platforms;android-36` and `build-
 ./gradlew installDebug                      # install on a connected phone
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/`.
+The debug APK is written to `app/build/outputs/apk/debug/`. Debug builds install as `com.portolan.app.debug`, alongside a release install.
+
+Releases are published automatically when a version tag is pushed; see [`docs/releasing.md`](docs/releasing.md).
 
 The app is built one step at a time from [`roadmap.md`](roadmap.md), which records every design decision. The skills it refers to (`roadmap-implementer`, `conventional-committer`) are kept in the private repository [`nlafevers/agents`](https://github.com/nlafevers/agents) under `.agents/skills/`. Outside the local sandbox, for example in a cloud session, read them from there.
 
