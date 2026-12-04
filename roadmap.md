@@ -376,7 +376,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device, possible only once PT-3.4b adds the folder setup)** a map imported from the picker or a share shows in the list with its title and size.
 
-- [x] **PT-3.3** Add the map list screen and the "Add map" entry points (Commit: TBD)
+- [x] **PT-3.3** Add the map list screen and the "Add map" entry points (Commit: 21451bd)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/importer/MapImporter.kt, app/src/main/java/com/portolan/app/MainActivity.kt, app/src/main/java/com/portolan/app/AppContainer.kt, app/src/main/java/com/portolan/app/PortolanApplication.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/AppNav.kt, app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt, app/src/main/java/com/portolan/app/MainActivity.kt, app/src/main/AndroidManifest.xml
