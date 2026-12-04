@@ -22,11 +22,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.portolan.app.data.settings.LandUnits
+import com.portolan.app.data.settings.NorthReference
 import com.portolan.app.data.settings.Profile
 import com.portolan.app.data.settings.Settings
 import com.portolan.app.domain.geo.LatLon
 import com.portolan.app.domain.nav.CoordinateFormat
 import com.portolan.app.domain.nav.CoordinateStyle
+import com.portolan.app.domain.nav.Geodesy
 import com.portolan.app.domain.nav.UnitSystem
 import com.portolan.app.domain.nav.UnitsFormat
 
@@ -43,8 +45,21 @@ fun Settings.coordinateStyle(): CoordinateStyle = when (profile) {
 }
 
 /**
+ * [trueDeg] as the settings' north reference shows it: `045°T`, or `030°M` when the setting is
+ * Magnetic and [declinationDeg] is known (magnetic = true − declination). Without a declination
+ * the bearing stays true and says so.
+ */
+fun Settings.formatBearing(trueDeg: Double, declinationDeg: Double?): String =
+    if (northReference == NorthReference.MAGNETIC && declinationDeg != null) {
+        UnitsFormat.bearing(Geodesy.normalizeDeg(trueDeg - declinationDeg), magnetic = true)
+    } else {
+        UnitsFormat.bearing(trueDeg, magnetic = false)
+    }
+
+/**
  * The bottom strip of the map: the position in the profile's coordinate format, `±accuracy`, and
- * speed and course over ground while moving. Tapping the coordinates calls [onCycleFormat]
+ * speed and course over ground while moving (course in the settings' north reference, using
+ * [declinationDeg] for magnetic). Tapping the coordinates calls [onCycleFormat]
  * (Land only; Marine is always DDM); a long press copies them to the clipboard.
  */
 @Composable
@@ -52,6 +67,7 @@ fun Hud(
     fix: Location?,
     hasLocation: Boolean,
     settings: Settings,
+    declinationDeg: Double?,
     onCycleFormat: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -90,8 +106,7 @@ fun Hud(
                     if (fix.hasSpeed() && fix.speed >= MOVING_MPS) {
                         HudValue("SOG ${UnitsFormat.speed(fix.speed.toDouble(), units)}")
                         if (fix.hasBearing()) {
-                            // True until the declination provider (PT-6.1) adds magnetic bearings.
-                            HudValue("COG ${UnitsFormat.bearing(fix.bearing.toDouble(), magnetic = false)}")
+                            HudValue("COG ${settings.formatBearing(fix.bearing.toDouble(), declinationDeg)}")
                         }
                     }
                 }

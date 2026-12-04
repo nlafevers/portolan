@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -40,6 +43,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +51,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,6 +65,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.portolan.app.PortolanApplication
 import com.portolan.app.R
 import com.portolan.app.data.location.LocationRepository
+import com.portolan.app.data.settings.NorthReference
+import com.portolan.app.data.settings.Profile
 import com.portolan.app.domain.geo.LatLon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -69,6 +77,7 @@ import kotlinx.coroutines.launch
 fun MapScreen(
     onBack: () -> Unit,
     onOpenSheet: (String) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     viewModel: MapViewModel = viewModel(factory = MapViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsState()
@@ -155,6 +164,13 @@ fun MapScreen(
                                 },
                                 trailingIcon = { Checkbox(checked = settings.crop, onCheckedChange = null) },
                             )
+                            DropdownMenuItem(
+                                text = { Text("Settings") },
+                                onClick = {
+                                    menuOpen = false
+                                    onOpenSettings()
+                                },
+                            )
                         }
                     }
                 },
@@ -197,6 +213,13 @@ private fun MapContent(
     val follow by viewModel.follow.collectAsState()
     val keepScreenOn by viewModel.keepScreenOn.collectAsState()
     val settings by viewModel.settings.collectAsState()
+    val declinationDeg by viewModel.declinationDeg.collectAsState()
+    val scope = rememberCoroutineScope()
+    val settingsRepository = remember(context) {
+        (context.applicationContext as PortolanApplication).container.settingsRepository
+    }
+    // The one-time safety banner, shown after the first ever switch to Marine.
+    var marineBanner by rememberSaveable { mutableStateOf(false) }
 
     // Forward the lifecycle to the MapView, and take it down step by step when the screen leaves.
     DisposableEffect(lifecycle, controller, viewModel) {
@@ -335,15 +358,96 @@ private fun MapContent(
             ) {
                 Icon(painterResource(R.drawable.ic_crosshair), contentDescription = "Center on my position")
             }
+            Column(
+                modifier = Modifier.align(Alignment.TopEnd).fillMaxWidth(),
+                horizontalAlignment = Alignment.End,
+            ) {
+                if (marineBanner) MarineBanner(onDismiss = { marineBanner = false })
+                Row(
+                    modifier = Modifier.padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MapChip(
+                        label = if (settings.northReference == NorthReference.MAGNETIC) "°M" else "°T",
+                        description = "North reference; tap to switch between true and magnetic",
+                        onClick = {
+                            scope.launch {
+                                settingsRepository.update {
+                                    it.copy(
+                                        northReference = if (it.northReference == NorthReference.TRUE) {
+                                            NorthReference.MAGNETIC
+                                        } else {
+                                            NorthReference.TRUE
+                                        },
+                                    )
+                                }
+                            }
+                        },
+                    )
+                    MapChip(
+                        label = settings.profile.name,
+                        description = "Profile; tap to switch between Land and Marine",
+                        onClick = {
+                            scope.launch {
+                                var firstMarine = false
+                                settingsRepository.update {
+                                    val toMarine = it.profile == Profile.LAND
+                                    firstMarine = toMarine && !it.marineBannerShown
+                                    it.copy(
+                                        profile = if (toMarine) Profile.MARINE else Profile.LAND,
+                                        marineBannerShown = it.marineBannerShown || toMarine,
+                                    )
+                                }
+                                if (firstMarine) marineBanner = true
+                            }
+                        },
+                    )
+                }
+            }
         }
         Hud(
             fix = fix,
             hasLocation = hasLocation,
             settings = settings,
+            declinationDeg = declinationDeg,
             onCycleFormat = viewModel::cycleCoordinateFormat,
         )
     }
 }
+
+/** A small chip over the map's top-right corner, readable on any map colour. */
+@Composable
+private fun MapChip(label: String, description: String, onClick: () -> Unit) {
+    AssistChip(
+        onClick = onClick,
+        label = { Text(label) },
+        modifier = Modifier.semantics { contentDescription = description },
+        colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surface),
+    )
+}
+
+/** The marine safety line, shown once: the first time the Marine profile is chosen. */
+@Composable
+private fun MarineBanner(onDismiss: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        shadowElevation = 2.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(MARINE_SAFETY_TEXT, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = "Dismiss") }
+        }
+    }
+}
+
+/** The safety statement from the design table's *Safety* row. */
+const val MARINE_SAFETY_TEXT =
+    "Portolan is a backup. It is not certified for navigation. Carry official charts and instruments."
 
 /** The one-line reason for the location permission, with a button to ask again. */
 @Composable

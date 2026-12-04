@@ -594,7 +594,7 @@ Acceptance criteria for Phase 5:
 
 Goal: Land/Marine, true/magnetic, range and bearing, and the COG vector.
 
-- [ ] **PT-6.1** Add the Land/Marine chip, true/magnetic and the settings screen (Commit: TBD)
+- [x] **PT-6.1** Add the Land/Marine chip, true/magnetic and the settings screen (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/settings/SettingsRepository.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/data/storage/FolderScanner.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/DeclinationProvider.kt, app/src/main/java/com/portolan/app/ui/settings/SettingsScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/Hud.kt

@@ -23,6 +23,7 @@ import com.portolan.app.ui.map.MapScreen
 import com.portolan.app.ui.maps.MapListScreen
 import com.portolan.app.PortolanApplication
 import com.portolan.app.ui.maps.MapListViewModel
+import com.portolan.app.ui.settings.SettingsScreen
 import com.portolan.app.ui.setup.FolderSetupScreen
 import com.portolan.app.ui.sheet.SheetScreen
 
@@ -76,6 +77,7 @@ fun AppNav(mapListViewModel: MapListViewModel = viewModel(factory = MapListViewM
                 MapScreen(
                     onBack = { navController.popBackStack() },
                     onOpenSheet = { id -> navController.navigate("sheet/$id") },
+                    onOpenSettings = { navController.navigate("settings") },
                 )
             }
             composable("sheet/{id}") { entry ->
@@ -85,7 +87,7 @@ fun AppNav(mapListViewModel: MapListViewModel = viewModel(factory = MapListViewM
                 )
             }
             composable("tracks") { Placeholder("Tracks") }
-            composable("settings") { Placeholder("Settings") }
+            composable("settings") { SettingsScreen(onBack = { navController.popBackStack() }) }
         }
     }
 }

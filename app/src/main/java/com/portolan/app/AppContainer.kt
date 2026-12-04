@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.room.Room
+import com.portolan.app.data.AndroidDeclination
+import com.portolan.app.data.DeclinationProvider
 import com.portolan.app.data.MapRepository
 import com.portolan.app.data.db.PortolanDatabase
 import com.portolan.app.data.importer.MapImporter
@@ -11,6 +13,7 @@ import com.portolan.app.data.render.TileMaker
 import com.portolan.app.data.render.TileServer
 import com.portolan.app.data.settings.SettingsRepository
 import com.portolan.app.data.settings.settingsDataStore
+import com.portolan.app.data.storage.FolderScanner
 import com.portolan.app.data.storage.PortolanFolder
 import com.portolan.app.data.storage.SettingsMirror
 import fi.iki.elonen.NanoHTTPD
@@ -40,6 +43,14 @@ class AppContainer(private val context: Context) {
 
     val settingsMirror: SettingsMirror by lazy {
         SettingsMirror(context, settingsRepository, ::portolanFolder)
+    }
+
+    /** Magnetic declination for `°M` bearings. */
+    val declinationProvider: DeclinationProvider = AndroidDeclination
+
+    /** Scans the Portolan folder's `Maps/` (used by Settings after a folder change). */
+    val folderScanner: FolderScanner by lazy {
+        FolderScanner(::portolanFolder, mapImporter, mapRepository, context.settingsDataStore)
     }
 
     /** Makes and caches the map's Web Mercator tiles. */

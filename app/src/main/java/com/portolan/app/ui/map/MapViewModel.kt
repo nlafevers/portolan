@@ -9,6 +9,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.portolan.app.PortolanApplication
+import com.portolan.app.data.AndroidDeclination
+import com.portolan.app.data.DeclinationProvider
 import com.portolan.app.data.MapRepository
 import com.portolan.app.data.db.MapEntity
 import com.portolan.app.data.db.RenderState
@@ -65,6 +67,7 @@ class MapViewModel(
     private val locationRepository: LocationRepository,
     /** The tile server's base URL (`http://127.0.0.1:<port>`); starts the server. Called off the main thread. */
     private val tileBaseUrl: () -> String,
+    private val declinationProvider: DeclinationProvider = AndroidDeclination,
 ) : ViewModel() {
 
     private var baseUrl: String? = null
@@ -98,6 +101,15 @@ class MapViewModel(
     /** The current settings, for the HUD's units and coordinate format. */
     val settings: StateFlow<Settings> = settingsRepository.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Settings())
+
+    /**
+     * Magnetic declination (degrees, east positive) at the latest fix, for `°M` bearings; null
+     * before the first fix.
+     */
+    val declinationDeg: StateFlow<Double?> = _fix
+        .map { f -> f?.let { declinationProvider.declinationDeg(LatLon(it.latitude, it.longitude), it.time) } }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Moves the Land coordinate format on to the next one (UTM → MGRS → decimal → DMS → UTM). */
     fun cycleCoordinateFormat() {
@@ -201,6 +213,7 @@ class MapViewModel(
                     settingsRepository = container.settingsRepository,
                     locationRepository = LocationRepository(app),
                     tileBaseUrl = { container.tileServer.baseUrl },
+                    declinationProvider = container.declinationProvider,
                 )
             }
         }
