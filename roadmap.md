@@ -138,7 +138,7 @@ Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build succeeds and `SmokeTest` passes; **(manual, on device)** the app launches and shows "Portolan".
 
-- [x] **PT-0.4** Add the GeoPDF test fixtures and the fixture generator (Commit: TBD)
+- [x] **PT-0.4** Add the GeoPDF test fixtures and the fixture generator (Commit: 6634120)
   - **Repos:** portolan
   - **Read:** app/src/test/resources/fixtures/README.md (already in the repo from the planning pass)
   - **Edit:** none, unless a file is missing
