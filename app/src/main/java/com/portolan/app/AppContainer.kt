@@ -4,13 +4,20 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.room.Room
+import com.portolan.app.data.AndroidDeclination
+import com.portolan.app.data.DeclinationProvider
 import com.portolan.app.data.MapRepository
 import com.portolan.app.data.db.PortolanDatabase
 import com.portolan.app.data.importer.MapImporter
+import com.portolan.app.data.render.TileMaker
+import com.portolan.app.data.render.TileServer
 import com.portolan.app.data.settings.SettingsRepository
 import com.portolan.app.data.settings.settingsDataStore
+import com.portolan.app.data.storage.FolderScanner
 import com.portolan.app.data.storage.PortolanFolder
 import com.portolan.app.data.storage.SettingsMirror
+import com.portolan.app.data.track.TrackRecorder
+import fi.iki.elonen.NanoHTTPD
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,7 +31,9 @@ class AppContainer(private val context: Context) {
     val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val database: PortolanDatabase by lazy {
-        Room.databaseBuilder(context, PortolanDatabase::class.java, "portolan.db").build()
+        Room.databaseBuilder(context, PortolanDatabase::class.java, "portolan.db")
+            .addMigrations(PortolanDatabase.MIGRATION_1_2)
+            .build()
     }
 
     val mapRepository: MapRepository by lazy {
@@ -37,6 +46,35 @@ class AppContainer(private val context: Context) {
 
     val settingsMirror: SettingsMirror by lazy {
         SettingsMirror(context, settingsRepository, ::portolanFolder)
+    }
+
+    /** Magnetic declination for `°M` bearings. */
+    val declinationProvider: DeclinationProvider = AndroidDeclination
+
+    /** Scans the Portolan folder's `Maps/`, `Tracks/` and `Overlays/`. */
+    val folderScanner: FolderScanner by lazy {
+        FolderScanner(
+            ::portolanFolder, mapImporter, mapRepository, context.settingsDataStore,
+            database.trackDao(), context.contentResolver,
+        )
+    }
+
+    /** Records tracks; driven by `TrackingService`, observed by the map. */
+    val trackRecorder: TrackRecorder by lazy {
+        TrackRecorder(context, database.trackDao(), ::portolanFolder)
+    }
+
+    /** Makes and caches the map's Web Mercator tiles. */
+    val tileMaker: TileMaker by lazy { TileMaker(mapRepository::mapDir) }
+
+    /**
+     * The loopback tile server, started (daemon threads) on first use; read
+     * [TileServer.baseUrl] for the tile URL prefix.
+     */
+    val tileServer: TileServer by lazy {
+        TileServer(tileMaker, mapRepository::get).apply {
+            start(NanoHTTPD.SOCKET_READ_TIMEOUT, true)
+        }
     }
 
     init {

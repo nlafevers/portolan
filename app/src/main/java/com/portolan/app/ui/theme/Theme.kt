@@ -22,8 +22,29 @@ private val DarkColors = darkColorScheme(
 )
 
 /**
- * The app theme. [nightMode] is the red/black field night mode; it is accepted now and
- * given its own colour scheme in Phase 8. Until then it falls back to the dark scheme.
+ * Field night mode: black surfaces and deep red accents, so nothing on screen is bright. The
+ * red multiply overlay drawn over the whole activity (MainActivity) tints the rest.
+ */
+private val NightColors = darkColorScheme(
+    primary = Color(0xFFCC4444),
+    onPrimary = Color(0xFF000000),
+    primaryContainer = Color(0xFF3A0A0A),
+    onPrimaryContainer = Color(0xFFCC6666),
+    secondary = Color(0xFFAA5555),
+    onSecondary = Color(0xFF000000),
+    secondaryContainer = Color(0xFF2A0A0A),
+    onSecondaryContainer = Color(0xFFBB6666),
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFB35A5A),
+    surface = Color(0xFF0A0505),
+    onSurface = Color(0xFFB35A5A),
+    surfaceVariant = Color(0xFF1A0A0A),
+    onSurfaceVariant = Color(0xFF994D4D),
+    outline = Color(0xFF663333),
+)
+
+/**
+ * The app theme. [nightMode] is the red/black field night mode and wins over [darkTheme].
  */
 @Composable
 fun PortolanTheme(
@@ -31,6 +52,10 @@ fun PortolanTheme(
     nightMode: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colors = if (darkTheme || nightMode) DarkColors else LightColors
+    val colors = when {
+        nightMode -> NightColors
+        darkTheme -> DarkColors
+        else -> LightColors
+    }
     MaterialTheme(colorScheme = colors, content = content)
 }

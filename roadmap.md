@@ -474,7 +474,7 @@ Acceptance criteria for Phase 3:
 
 Goal: an imported map becomes a page pyramid once, and the map screen can fetch Web Mercator tiles for it from a loopback server.
 
-- [ ] **PT-4.1** Implement the tile math (Commit: TBD)
+- [x] **PT-4.1** Implement the tile math (Commit: 3f3aa87)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/geo/GeoReference.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/tiles/TileMath.kt, app/src/main/java/com/portolan/app/domain/tiles/PagePyramid.kt, app/src/main/java/com/portolan/app/domain/tiles/TileWarp.kt, app/src/test/java/com/portolan/app/domain/tiles/TileMathTest.kt
@@ -486,7 +486,7 @@ Goal: an imported map becomes a page pyramid once, and the map screen can fetch 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `TileMathTest` passes.
 
-- [ ] **PT-4.2** Render the page pyramid at import (Commit: TBD)
+- [x] **PT-4.2** Render the page pyramid at import (Commit: 7a61665)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/tiles/PagePyramid.kt, app/src/main/java/com/portolan/app/data/MapRepository.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/render/PageRenderer.kt, app/src/main/java/com/portolan/app/data/render/RenderQueue.kt, app/src/main/java/com/portolan/app/PortolanApplication.kt
@@ -499,7 +499,7 @@ Goal: an imported map becomes a page pyramid once, and the map screen can fetch 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** the list shows progress and then a thumbnail for an imported map; for `iso32000_utm19_rotate90.pdf` the thumbnail is upright (same as the unrotated fixture); a 25 MB, 24 × 40 in QGIS GeoPDF finishes in under two minutes.
 
-- [ ] **PT-4.3** Serve Web Mercator tiles from a loopback server (Commit: TBD)
+- [x] **PT-4.3** Serve Web Mercator tiles from a loopback server (Commit: 14c71c7)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/tiles/TileWarp.kt, app/src/main/java/com/portolan/app/domain/tiles/TileMath.kt, app/src/main/java/com/portolan/app/AppContainer.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/render/TileServer.kt, app/src/main/java/com/portolan/app/data/render/TileMaker.kt, app/src/main/java/com/portolan/app/AppContainer.kt
@@ -519,7 +519,7 @@ Acceptance criteria for Phase 4:
 
 Goal: open a map, see it instantly, and see yourself on it.
 
-- [ ] **PT-5.1** Show a map with MapLibre (Commit: TBD)
+- [x] **PT-5.1** Show a map with MapLibre (Commit: 5180467)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/render/TileServer.kt, app/src/main/java/com/portolan/app/domain/tiles/TileMath.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapViewModel.kt, app/src/main/assets/styles/blank.json
@@ -531,7 +531,7 @@ Goal: open a map, see it instantly, and see yourself on it.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** a READY map opens at its extent, pans and zooms smoothly in airplane mode, is cropped at the neatline, and the Wild River QGIS GeoPDF lines up with a known landmark.
 
-- [ ] **PT-5.2** Show the live position and center-on-me (Commit: TBD)
+- [x] **PT-5.2** Show the live position and center-on-me (Commit: b2a2914)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/location/LocationRepository.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapViewModel.kt, app/src/main/res/drawable/ic_crosshair.xml
@@ -542,7 +542,7 @@ Goal: open a map, see it instantly, and see yourself on it.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** the dot appears within seconds outdoors, the accuracy circle shrinks with a better fix, follow mode tracks while walking and stops after a pan.
 
-- [ ] **PT-5.3** Point back to the map when you are off it (Commit: TBD)
+- [x] **PT-5.3** Point back to the map when you are off it (Commit: f00638b)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/geo/GeoReference.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/nav/Geodesy.kt, app/src/main/java/com/portolan/app/ui/map/OffMapIndicator.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/test/java/com/portolan/app/domain/nav/GeodesyTest.kt
@@ -554,7 +554,7 @@ Goal: open a map, see it instantly, and see yourself on it.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** `GeodesyTest` passes; **(manual, on device)** at home with a Wild River map open, the arrow points toward the White Mountains with a plausible distance.
 
-- [ ] **PT-5.4a** Add coordinate formatting (Commit: TBD)
+- [x] **PT-5.4a** Add coordinate formatting (Commit: faa0382)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/settings/Settings.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/nav/CoordinateFormat.kt, app/src/main/java/com/portolan/app/domain/nav/Mgrs.kt, app/src/test/java/com/portolan/app/domain/nav/CoordinateFormatTest.kt
@@ -564,7 +564,7 @@ Goal: open a map, see it instantly, and see yourself on it.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `CoordinateFormatTest` passes; no `android.*` imports in `domain/nav`.
 
-- [ ] **PT-5.4b** Add the units formatter and the HUD strip (Commit: TBD)
+- [x] **PT-5.4b** Add the units formatter and the HUD strip (Commit: 670c005)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/settings/Settings.kt, app/src/main/java/com/portolan/app/domain/nav/CoordinateFormat.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/nav/UnitsFormat.kt, app/src/main/java/com/portolan/app/ui/map/Hud.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
@@ -575,7 +575,7 @@ Goal: open a map, see it instantly, and see yourself on it.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** the HUD shows coordinates that match another GPS app.
 
-- [ ] **PT-5.5** Show the full sheet with its collar (Commit: TBD)
+- [x] **PT-5.5** Show the full sheet with its collar (Commit: 4167a26)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/tiles/PagePyramid.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/sheet/SheetScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
@@ -594,7 +594,7 @@ Acceptance criteria for Phase 5:
 
 Goal: Land/Marine, true/magnetic, range and bearing, and the COG vector.
 
-- [ ] **PT-6.1** Add the Land/Marine chip, true/magnetic and the settings screen (Commit: TBD)
+- [x] **PT-6.1** Add the Land/Marine chip, true/magnetic and the settings screen (Commit: 1bc46a6)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/settings/SettingsRepository.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/data/storage/FolderScanner.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/DeclinationProvider.kt, app/src/main/java/com/portolan/app/ui/settings/SettingsScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/Hud.kt
@@ -606,7 +606,7 @@ Goal: Land/Marine, true/magnetic, range and bearing, and the COG vector.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** switching to Marine changes the HUD to DDM, knots and NM immediately.
 
-- [ ] **PT-6.2** Add the range and bearing tool (Commit: TBD)
+- [x] **PT-6.2** Add the range and bearing tool (Commit: b7464a0)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/nav/Geodesy.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/nav/RangeBearing.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/TargetPanel.kt, app/src/test/java/com/portolan/app/domain/nav/RangeBearingTest.kt
@@ -618,7 +618,7 @@ Goal: Land/Marine, true/magnetic, range and bearing, and the COG vector.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `RangeBearingTest` passes; **(manual, on device)** tapping a summit shows a plausible distance and bearing.
 
-- [ ] **PT-6.3** Add the course-over-ground vector (Commit: TBD)
+- [x] **PT-6.3** Add the course-over-ground vector (Commit: 09d01cb)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/nav/Geodesy.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/nav/CogVector.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapViewModel.kt, app/src/test/java/com/portolan/app/domain/nav/CogVectorTest.kt
@@ -639,7 +639,7 @@ Acceptance criteria for Phase 6:
 
 Goal: one-button track recording that survives the screen turning off, GPX export, and GPX overlays.
 
-- [ ] **PT-7.1a** Add the track and overlay tables (Commit: TBD)
+- [x] **PT-7.1a** Add the track and overlay tables (Commit: a977c37)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/db/PortolanDatabase.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/db/TrackEntity.kt, app/src/main/java/com/portolan/app/data/db/TrackPointEntity.kt, app/src/main/java/com/portolan/app/data/db/OverlayEntity.kt, app/src/main/java/com/portolan/app/data/db/TrackDao.kt, app/src/main/java/com/portolan/app/data/db/PortolanDatabase.kt
@@ -650,7 +650,7 @@ Goal: one-button track recording that survives the screen turning off, GPX expor
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes, KSP generates `TrackDao`, and the migration compiles.
 
-- [ ] **PT-7.1b** Add the GPX reader and writer (Commit: TBD)
+- [x] **PT-7.1b** Add the GPX reader and writer (Commit: aaac988)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/geo/LatLon.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/gpx/Gpx.kt, app/src/test/java/com/portolan/app/domain/gpx/GpxTest.kt
@@ -661,7 +661,7 @@ Goal: one-button track recording that survives the screen turning off, GPX expor
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `GpxTest` passes; no `android.*` imports in `domain/gpx`.
 
-- [ ] **PT-7.2a** Record tracks in a foreground service (Commit: TBD)
+- [x] **PT-7.2a** Record tracks in a foreground service (Commit: d45aeeb)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/location/LocationRepository.kt, app/src/main/java/com/portolan/app/data/db/TrackDao.kt, app/src/main/java/com/portolan/app/domain/gpx/Gpx.kt, app/src/main/java/com/portolan/app/data/storage/PortolanFolder.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/track/TrackingService.kt, app/src/main/java/com/portolan/app/data/track/TrackRecorder.kt, app/src/main/AndroidManifest.xml
@@ -672,7 +672,7 @@ Goal: one-button track recording that survives the screen turning off, GPX expor
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** a 20-minute walk with the screen off records a continuous track; Stop from the notification ends it and the GPX appears in `Portolan/Tracks`.
 
-- [ ] **PT-7.2b** Add the record button and the live track line (Commit: TBD)
+- [x] **PT-7.2b** Add the record button and the live track line (Commit: 8eedc6c)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/track/TrackRecorder.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/res/drawable/ic_record.xml
@@ -683,7 +683,7 @@ Goal: one-button track recording that survives the screen turning off, GPX expor
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** the line grows while walking and the button shows the recording state.
 
-- [ ] **PT-7.3** Add the track list, export and GPX overlays (Commit: TBD)
+- [x] **PT-7.3** Add the track list, export and GPX overlays (Commit: 898d458)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/gpx/Gpx.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/tracks/TracksScreen.kt, app/src/main/java/com/portolan/app/ui/tracks/TracksViewModel.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
@@ -704,7 +704,7 @@ Acceptance criteria for Phase 7:
 
 Goal: night mode, touch lock, GPS interval, and quilting of adjacent sheets.
 
-- [ ] **PT-8.1** Add night mode (Commit: TBD)
+- [x] **PT-8.1** Add night mode (Commit: 7921823)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/ui/theme/Theme.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/theme/Theme.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/MainActivity.kt
@@ -712,7 +712,7 @@ Goal: night mode, touch lock, GPS interval, and quilting of adjacent sheets.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** at night the screen is dim red with no white areas, and the map is still readable.
 
-- [ ] **PT-8.2** Add touch lock (Commit: TBD)
+- [x] **PT-8.2** Add touch lock (Commit: 860b112)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/map/TouchLock.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/MainActivity.kt, app/src/main/res/drawable/ic_lock.xml
@@ -720,7 +720,7 @@ Goal: night mode, touch lock, GPS interval, and quilting of adjacent sheets.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** with the lock on, rain-like taps and swipes do nothing, the dot keeps moving, and the volume-down double press unlocks.
 
-- [ ] **PT-8.3** Add the GPS interval setting (Commit: TBD)
+- [x] **PT-8.3** Add the GPS interval setting (Commit: 11568a0)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/location/LocationRepository.kt, app/src/main/java/com/portolan/app/data/track/TrackingService.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/location/LocationRepository.kt, app/src/main/java/com/portolan/app/data/track/TrackingService.kt, app/src/main/java/com/portolan/app/ui/settings/SettingsScreen.kt
@@ -728,7 +728,7 @@ Goal: night mode, touch lock, GPS interval, and quilting of adjacent sheets.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** at 30 s, an all-day hike uses noticeably less battery than at 1 s.
 
-- [ ] **PT-8.4** Quilt adjacent sheets and offer to switch (Commit: TBD)
+- [x] **PT-8.4** Quilt adjacent sheets and offer to switch (Commit: 21e4d6e)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/data/MapRepository.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/map/MapViewModel.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/domain/tiles/Quilt.kt, app/src/test/java/com/portolan/app/domain/tiles/QuiltTest.kt
@@ -749,7 +749,7 @@ Acceptance criteria for Phase 8:
 
 Goal: a README, the safety screen, lint clean, and a device checklist.
 
-- [ ] **PT-9.1** Add the first-launch safety screen and the README (Commit: TBD)
+- [x] **PT-9.1** Add the first-launch safety screen and the README (Commit: 1d3c15e)
   - **Repos:** portolan
   - **Read:** this roadmap's *Safety* row, README.md
   - **Edit:** app/src/main/java/com/portolan/app/ui/SafetyScreen.kt, app/src/main/java/com/portolan/app/ui/AppNav.kt, README.md
@@ -759,7 +759,7 @@ Goal: a README, the safety screen, lint clean, and a device checklist.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; README links resolve.
 
-- [ ] **PT-9.2** Run lint and fix what matters (Commit: TBD)
+- [x] **PT-9.2** Run lint and fix what matters (Commit: 193d9a2)
   - **Repos:** portolan
   - **Read:** app/build/reports/lint-results-debug.html after running lint
   - **Edit:** as needed

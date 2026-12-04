@@ -21,7 +21,6 @@ import com.portolan.app.data.importer.MapImporter
 import com.portolan.app.data.importer.QrScanner
 import com.portolan.app.data.importer.ScannerUnavailableException
 import com.portolan.app.data.settings.SettingsRepository
-import com.portolan.app.data.settings.settingsDataStore
 import com.portolan.app.data.storage.FolderScanner
 import com.portolan.app.domain.geo.GeoReference
 import com.portolan.app.domain.geo.LatLon
@@ -286,12 +285,7 @@ class MapListViewModel(
                     mapImporter = container.mapImporter,
                     settingsRepository = container.settingsRepository,
                     linkDownloader = LinkDownloader(app.cacheDir),
-                    folderScanner = FolderScanner(
-                        portolanFolder = container::portolanFolder,
-                        mapImporter = container.mapImporter,
-                        mapRepository = container.mapRepository,
-                        dataStore = app.settingsDataStore,
-                    ),
+                    folderScanner = container.folderScanner,
                     lastLocation = { lastKnownLocation(app) },
                 )
             }
