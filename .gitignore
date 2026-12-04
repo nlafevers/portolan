@@ -61,4 +61,9 @@ local.properties
 *.apk
 *.aab
 captures/
+
+# Release signing keys (see docs/releasing.md)
+*.jks
+*.keystore
+release-key/
 .kotlin/

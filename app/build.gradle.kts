@@ -18,10 +18,32 @@ android {
         versionName = "0.1.0"
     }
 
+    // Release signing is read from the environment so the key never enters the repo.
+    // Without PORTOLAN_KEYSTORE_FILE, assembleRelease still builds an unsigned APK.
+    val releaseKeystore = System.getenv("PORTOLAN_KEYSTORE_FILE")
+    if (releaseKeystore != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("PORTOLAN_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("PORTOLAN_KEY_ALIAS")
+                keyPassword = System.getenv("PORTOLAN_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            // Debug builds install alongside the signed release app instead of clashing with it.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            if (releaseKeystore != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
