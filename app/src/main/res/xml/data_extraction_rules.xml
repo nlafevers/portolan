@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Backup and device transfer on API 31+. Keeps the Room database and the DataStore settings
+    (files/datastore/); leaves out files/maps/, the cached map PDFs, which live in the
+    user's Portolan folder anyway. backup_rules.xml holds the same rules for API < 31.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="." />
+        <include domain="file" path="." />
+        <exclude domain="file" path="maps/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="." />
+        <include domain="file" path="." />
+        <exclude domain="file" path="maps/" />
+    </device-transfer>
+</data-extraction-rules>
