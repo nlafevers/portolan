@@ -390,7 +390,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** sharing `iso32000_utm19.pdf` from the Files app adds it to the list; sharing `not_georeferenced.pdf` shows the "no map coordinates" message; sharing the same map twice says "Already in your maps" (needs a folder, so check after PT-3.4b).
 
-- [x] **PT-3.4a** Import a map from a web link (Commit: TBD)
+- [x] **PT-3.4a** Import a map from a web link (Commit: 30b2ac0)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/importer/MapImporter.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/importer/LinkDownloader.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt, app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt
