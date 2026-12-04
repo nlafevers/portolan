@@ -361,7 +361,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes and `SettingsTest` passes.
 
-- [ ] **PT-3.2** Implement the import pipeline (Commit: TBD)
+- [x] **PT-3.2** Implement the import pipeline (Commit: 5b289b0)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/geo/GeoPdfInspector.kt, app/src/main/java/com/portolan/app/data/MapRepository.kt, app/src/main/java/com/portolan/app/data/settings/Settings.kt, app/src/main/java/com/portolan/app/data/settings/SettingsRepository.kt, gradle/libs.versions.toml
   - **Edit:** app/src/main/java/com/portolan/app/data/storage/PortolanFolder.kt, app/src/main/java/com/portolan/app/data/importer/MapImporter.kt, app/src/main/java/com/portolan/app/data/importer/ImportResult.kt, app/src/main/java/com/portolan/app/data/MapRepository.kt, app/src/main/java/com/portolan/app/AppContainer.kt, gradle/libs.versions.toml, app/build.gradle.kts
