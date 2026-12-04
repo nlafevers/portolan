@@ -519,7 +519,7 @@ Acceptance criteria for Phase 4:
 
 Goal: open a map, see it instantly, and see yourself on it.
 
-- [x] **PT-5.1** Show a map with MapLibre (Commit: TBD)
+- [x] **PT-5.1** Show a map with MapLibre (Commit: 5180467)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/render/TileServer.kt, app/src/main/java/com/portolan/app/domain/tiles/TileMath.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapViewModel.kt, app/src/main/assets/styles/blank.json
