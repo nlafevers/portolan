@@ -401,7 +401,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** a direct HTTPS link to a GeoPDF imports and its PDF appears in `Portolan/Maps` in the Files app.
 
-- [x] **PT-3.4b** Add the Portolan folder setup and the settings mirror (Commit: TBD)
+- [x] **PT-3.4b** Add the Portolan folder setup and the settings mirror (Commit: 36e7944)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/storage/PortolanFolder.kt, app/src/main/java/com/portolan/app/data/settings/SettingsRepository.kt, app/src/main/AndroidManifest.xml
   - **Edit:** app/src/main/java/com/portolan/app/ui/setup/FolderSetupScreen.kt, app/src/main/java/com/portolan/app/data/storage/SettingsMirror.kt, app/src/main/java/com/portolan/app/ui/AppNav.kt, app/src/main/java/com/portolan/app/AppContainer.kt, app/src/main/res/xml/data_extraction_rules.xml, app/src/main/AndroidManifest.xml
