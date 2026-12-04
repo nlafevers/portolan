@@ -30,30 +30,30 @@ Additions agreed during planning (2026-12-04): the user-chosen Portolan folder (
 - Never commit `local.properties`, `build/`, `.gradle/`, `*.apk`, `.env`, or anything under `$HOME`. Step PT-0.2 adds these to `.gitignore`.
 - Files under `.agents/`, `.claude/`, and `CLAUDE.md` are git-ignored on purpose; do not add them.
 - Do not push unless the user asks.
-- The sibling project `/home/nathan/wingspan` (https://github.com/nlafevers/wingspan, commit `212c8ce`) uses the same toolchain and conventions. Steps that say "copy from Wingspan" mean that local clone at that commit.
+- This roadmap is self-contained: no step reads, copies from or depends on any other repository or project. Everything a step needs is in this file or in this repository.
 
 ## How To Use This Roadmap
 
 Implement with: `Use roadmap-implementer on @roadmap.md — implement the next incomplete step only.`
 
-The skills this roadmap names (`roadmap-implementer`, `conventional-committer`) live in `.agents/skills/` of the local sandbox, which is git-ignored here. In any other environment, such as a cloud session, read them from the private repository [`nlafevers/agents`](https://github.com/nlafevers/agents), folder `.agents/skills/<name>/SKILL.md`, and follow them from there. Paths like `/home/nathan/portolan` and `/home/nathan/wingspan` then mean wherever that environment has cloned those repositories.
+The skills this roadmap names (`roadmap-implementer`, `conventional-committer`) live in `.agents/skills/` of the local sandbox, which is git-ignored here. In any other environment, such as a cloud session, read them from the private repository [`nlafevers/agents`](https://github.com/nlafevers/agents), folder `.agents/skills/<name>/SKILL.md`, and follow them from there. Paths like `/home/nathan/portolan` then mean wherever that environment has cloned this repository.
 
-Toolchain conventions used by every step (PT-0.1 checks them):
+Toolchain conventions used by every step (PT-0.1 installs them):
 
 ```bash
 # All Gradle commands run from the repo root. If `./gradlew` or `java` is not found,
 # the persistent env was not loaded — prefix with a login shell:
 bash -l -c 'cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest'
 
-# Expected environment (defined in /etc/sandbox-persistent.sh, installed for Wingspan WS-0.1):
+# Expected environment (defined in /etc/sandbox-persistent.sh, installed by PT-0.1):
 #   JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
-#   ANDROID_HOME=$HOME/android-sdk
+#   ANDROID_HOME=$HOME/android-sdk   (/home/agent/android-sdk in the sandbox)
 #   PATH includes $JAVA_HOME/bin and $ANDROID_HOME/cmdline-tools/latest/bin
 ```
 
 - The standard per-step verification is `./gradlew assembleDebug testDebugUnitTest`. It compiles the app, runs KSP/Room codegen, and runs all JVM unit tests. `lint` runs only in the final phase.
 - There is no emulator or device in the sandbox. Items marked **(manual, on device)** are for the user to check later and are **not** blocking for marking a step done.
-- The sandbox reaches the internet through an HTTP proxy (see Wingspan WS-0.1). `maven.google.com` is blocked, but Gradle's `google()` repository resolves to `https://dl.google.com/dl/android/maven2/`, which is allowed. Never add a test that needs the network.
+- The sandbox reaches the internet through an HTTP proxy (PT-0.1 writes the proxy settings to `~/.gradle/gradle.properties`). `maven.google.com` is blocked, but Gradle's `google()` repository resolves to `https://dl.google.com/dl/android/maven2/`, which is allowed. Never add a test that needs the network.
 - Kotlin source root is `app/src/main/java/com/portolan/app/`; unit tests live in `app/src/test/java/com/portolan/app/`; test fixtures live in `app/src/test/resources/fixtures/`. Package names mirror directories.
 - Code under `com.portolan.app.domain` must have **zero** `android.*` / `androidx.*` imports so it runs in plain JVM unit tests. The PDF reader, georeferencing, tile math, formatting and GPX code all live there.
 - Use JUnit 4 (`org.junit.Test`, `org.junit.Assert.*`) for tests.
@@ -64,18 +64,18 @@ bash -l -c 'cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTes
 
 | Area | Decision |
 | --- | --- |
-| Toolchain | Identical to Wingspan: JDK 21, Android cmdline-tools `16111833`, `platforms;android-36`, `build-tools;36.0.0`, Gradle **8.14.5**, AGP **8.13.2**, Kotlin **2.3.21**, KSP **2.3.12**. `compileSdk 36`, `targetSdk 36`, `minSdk 26`. Java/Kotlin target 17. Do not move to AGP 9. |
-| Libraries | Wingspan's pinned set (Compose BOM `2026.06.00`, material3, core-ktx `1.18.0`, activity-compose `1.13.0`, lifecycle `2.10.0`, navigation-compose `2.9.8`, Room `2.8.5` (KSP), DataStore preferences `1.2.1`, MapLibre `org.maplibre.gl:android-sdk-opengl:13.6.1`, play-services-location `21.4.0`, kotlinx-serialization-json `1.10.0`, kotlinx-coroutines `1.10.2`, NanoHTTPD `2.3.1`, JUnit `4.13.2`) plus **Proj4J** `org.locationtech.proj4j:proj4j:1.5.0` and `proj4j-epsg:1.5.0` (Apache 2.0; the EPSG table is under the EPSG distribution licence). No PDF library: the app reads PDF objects itself (see *PDF reader*) and renders with the platform `android.graphics.pdf.PdfRenderer`. |
-| Architecture | Single Gradle module `app`, package `com.portolan.app`, application id `com.portolan.app`. Kotlin + Jetpack Compose + Material 3, single `MainActivity`, MVVM (`ViewModel` + `StateFlow`), coroutines, **manual DI** through `AppContainer` held by `PortolanApplication` (no Hilt). Packages: `domain/pdf`, `domain/geo`, `domain/tiles`, `domain/nav`, `domain/gpx`, `data/...`, `ui/...`. MapLibre `MapView` hosted in Compose via `AndroidView`; all MapLibre calls funnel through `ui/map/MapController.kt` (same rule as Wingspan). |
+| Toolchain | JDK 21, Android cmdline-tools `16111833`, `platforms;android-36`, `build-tools;36.0.0`, Gradle **8.14.5**, AGP **8.13.2**, Kotlin **2.3.21**, KSP **2.3.12**. `compileSdk 36`, `targetSdk 36`, `minSdk 26`. Java/Kotlin target 17. Do not move to AGP 9. |
+| Libraries | Pinned set (Compose BOM `2026.06.00`, material3, core-ktx `1.18.0`, activity-compose `1.13.0`, lifecycle `2.10.0`, navigation-compose `2.9.8`, Room `2.8.5` (KSP), DataStore preferences `1.2.1`, MapLibre `org.maplibre.gl:android-sdk-opengl:13.6.1`, play-services-location `21.4.0`, kotlinx-serialization-json `1.10.0`, kotlinx-coroutines `1.10.2`, NanoHTTPD `2.3.1`, JUnit `4.13.2`) plus **Proj4J** `org.locationtech.proj4j:proj4j:1.5.0` and `proj4j-epsg:1.5.0` (Apache 2.0; the EPSG table is under the EPSG distribution licence). No PDF library: the app reads PDF objects itself (see *PDF reader*) and renders with the platform `android.graphics.pdf.PdfRenderer`. |
+| Architecture | Single Gradle module `app`, package `com.portolan.app`, application id `com.portolan.app`. Kotlin + Jetpack Compose + Material 3, single `MainActivity`, MVVM (`ViewModel` + `StateFlow`), coroutines, **manual DI** through `AppContainer` held by `PortolanApplication` (no Hilt). Packages: `domain/pdf`, `domain/geo`, `domain/tiles`, `domain/nav`, `domain/gpx`, `data/...`, `ui/...`. MapLibre `MapView` hosted in Compose via `AndroidView`; all MapLibre calls funnel through `ui/map/MapController.kt`. |
 | PDF reader | A small pure-Kotlin reader in `domain/pdf`, enough to find georeferencing, not to render: object syntax (null, booleans, numbers, strings, names, arrays, dictionaries, references, streams), classic xref tables with `/Prev` chains, **xref streams** (`/W`, `/Index`, PNG predictors) and **object streams** (`/Type /ObjStm`), `FlateDecode` via `java.util.zip.Inflater`, and the page tree with inherited `/MediaBox`, `/CropBox` and `/Rotate`. Reads through a `ByteSource` interface (random access by offset) so a 100 MB map is never loaded whole; tests use a `ByteArray` source, the app a `FileChannel` source. Encrypted PDFs (`/Encrypt` in the trailer) are reported as unsupported. A library (PdfBox-Android) was considered and rejected: its package names differ from desktop PDFBox, so the parser could not be unit-tested on the JVM, and it is several MB for a few dictionary lookups. |
 | Georeferencing | Every encoding is reduced to one model: a list of **control points** (page point in unrotated PDF user space ↔ WGS 84 lat/lon) and a **neatline** polygon in page space. Page ↔ ground uses a **projective transform (homography)** fitted by least squares between page coordinates and Web Mercator metres; with 4 points it is exact. Measured on the fixtures, the error against true UTM over a 15 × 20 km sheet is under 1 m. **ISO 32000** (`/VP` → `/Measure` `/Subtype /GEO`): control points from `GPTS` (lat, lon pairs, **latitude first**) and `LPTS` (unit square within the viewport `/BBox`, y up); neatline from `/Bounds` (default the whole BBox); the datum of `GPTS` is the `/GCS` datum. **OGC/TerraGo** (`/LGIDict`, dictionary or array): `/CTM [a b c d e f]` maps page to projected coordinates (`X = a·x + c·y + e`, `Y = b·x + d·y + f`); neatline from `/Neatline` (default the CropBox); control points are the neatline vertices pushed through the CTM and then the projection. When a page carries both encodings, ISO 32000 wins. When a page has several viewports or LGIDicts (insets), the one with the largest page area wins. |
 | Projections | Proj4J. Resolve a CRS in this order: an `/EPSG` number; the last `AUTHORITY["EPSG","n"]` in a WKT string; otherwise translate WKT1 `PROJECTION`/`PARAMETER` values to a proj string for Transverse Mercator, Mercator (1SP/2SP), Lambert Conformal Conic (1SP/2SP), Albers and Polar Stereographic. LGIDict projection codes without WKT: `UT` (UTM with `/Zone`, `/Hemisphere`) and `GEODETIC`/`GEOGRAPHIC`; datum codes `WGE` → WGS 84, `NAR`/`NAR-C` → NAD83, `NAS`/`NAS-C` → NAD27. Anything else is "unsupported projection: <name>". **NAD27** is always resolved with `+ellps=clrk66 +towgs84=-8,160,176,0,0,0,0` (CONUS mean shift), because Proj4J's `+datum=NAD27` needs grid files it does not have; this is good to about 20 m (measured 18 m on the fixture) and the map is flagged `datumApproximate`. NAD83 is treated as WGS 84 (under 2 m in CONUS). |
 | Rendering | At import, `PdfRenderer` renders the page once into a **page pyramid**: level 0 at 200 dpi (capped so the long side is at most 10 000 px), in horizontal bands of 512 px, cut into 512 × 512 tiles stored as WebP (lossy, quality 85) under `filesDir/maps/<id>/page/L<level>/<row>_<col>.webp`; each further level halves the previous one until the long side is at most 512 px. Rendering runs in an app-scope coroutine with progress in Room; a map left in `RENDERING` when the app starts is rendered again from scratch. The page pyramid is in unrotated page space; the renderer compensates for `/Rotate` itself. |
-| Tiles on the map | A loopback **tile server** (`NanoHTTPD` bound to `127.0.0.1`, ephemeral port, the same pattern as Wingspan's `LocalStyleServer`) serves Web Mercator XYZ tiles `GET /tiles/<mapId>/<crop>/<z>/<x>/<y>.png`, 256 px. A tile is made on first request by inverse-mapping each output pixel through the homography into the page pyramid (sampling grid every 16 px, bilinear inside cells), sampling the best level bilinearly, and making pixels outside the page (and, when `crop=1`, outside the neatline) transparent. Results are cached under `filesDir/maps/<id>/xyz/<crop>/<z>/<x>/<y>.png`. MapLibre shows each open map as a raster source with that tile URL template, `bounds` set to the map footprint and `maxzoom` from the page resolution. `res/xml/network_security_config.xml` allows cleartext to `127.0.0.1` only. |
-| Map screen | No basemap: a plain background (`#EDE9E0`) under the map raster. MapLibre is used only for the camera, gestures and overlay layers. Overlays are drawn with circle, line and fill layers only — **never a `SymbolLayer`**, because the style has no glyph source (Wingspan rule); text lives in Compose UI. |
+| Tiles on the map | A loopback **tile server** (`NanoHTTPD` bound to `127.0.0.1`, ephemeral port) serves Web Mercator XYZ tiles `GET /tiles/<mapId>/<crop>/<z>/<x>/<y>.png`, 256 px. A tile is made on first request by inverse-mapping each output pixel through the homography into the page pyramid (sampling grid every 16 px, bilinear inside cells), sampling the best level bilinearly, and making pixels outside the page (and, when `crop=1`, outside the neatline) transparent. Results are cached under `filesDir/maps/<id>/xyz/<crop>/<z>/<x>/<y>.png`. MapLibre shows each open map as a raster source with that tile URL template, `bounds` set to the map footprint and `maxzoom` from the page resolution. `res/xml/network_security_config.xml` allows cleartext to `127.0.0.1` only. |
+| Map screen | No basemap: a plain background (`#EDE9E0`) under the map raster. MapLibre is used only for the camera, gestures and overlay layers. Overlays are drawn with circle, line and fill layers only — **never a `SymbolLayer`**, because the style has no glyph source; text lives in Compose UI. |
 | Location | Play Services `FusedLocationProviderClient`, high accuracy, interval 1 s while the map is visible (configurable in Phase 8). Position dot, accuracy circle, center-on-me with follow mode (any pan gesture turns follow off). Screen stays on while a map is open (setting, default on). |
 | Profiles and units | DataStore setting `profile` = `LAND` or `MARINE` (default `LAND`), switched by one chip on the map. Land: distance mi/ft or km/m (setting `landUnits`, default imperial), speed mph or km/h, coordinates per `landCoordinateFormat` = `UTM` (default), `MGRS`, `LATLON_DECIMAL` or `LATLON_DMS`. Marine: distance in NM with two decimals (metres below 0.1 NM), speed knots, coordinates always **DDM** (`44° 19.257′ N 071° 15.438′ W`). Internally everything is metres, metres per second and degrees. |
-| Bearings | Setting `northReference` = `TRUE` (default) or `MAGNETIC`. `magnetic = (true − declination + 360) mod 360`, declination from `android.hardware.GeomagneticField` (WMM, offline) at the current position, behind a `DeclinationProvider` seam in `data/` (Wingspan pattern). Every displayed bearing carries `°T` or `°M`. |
+| Bearings | Setting `northReference` = `TRUE` (default) or `MAGNETIC`. `magnetic = (true − declination + 360) mod 360`, declination from `android.hardware.GeomagneticField` (WMM, offline) at the current position, behind a `DeclinationProvider` seam in `data/`. Every displayed bearing carries `°T` or `°M`. |
 | Nav tools | **Range/bearing**: tap the map to set a target; a line from the position to it, and a panel with distance, bearing and ETE (only when SOG ≥ 0.5 m/s). The target persists until cleared. **COG vector**: when SOG ≥ 0.5 m/s, a dashed line along course over ground to the 30-minute point with ticks at 5, 15 and 30 minutes. COG and SOG come from `Location.bearing`/`speed`, smoothed over the last 5 fixes. Great-circle (haversine, R = 6 371 008.8 m) for distance and initial bearing. |
 | Tracks | A foreground service (`foregroundServiceType="location"`) records fixes while a track is on, with the screen off. A point is kept when it is at least 5 m from the last kept point or 30 s after it, and its accuracy is under 50 m. Room tables `tracks` and `track_points`. Every finished track is written at once to `Tracks/<name>.gpx` in the Portolan folder (GPX 1.1, `trk/trkseg/trkpt` with `ele` and `time`), and a track in progress is flushed there every 5 minutes, so a crash or reinstall loses at most 5 minutes. Tracks can also be shared through the share sheet (`FileProvider`). GPX import copies the file to `Overlays/` in the Portolan folder and shows its tracks and waypoints as overlays (indexed in Room as `overlays`). |
 | Import sources | `ACTION_SEND` and `ACTION_VIEW` for `application/pdf` (share from Drive, Gmail, Files), the Storage Access Framework picker, a web link (HTTPS download with progress), a QR code, and any PDF the user puts in the Portolan folder's `Maps/` subfolder (scanned at app start and on pull-to-refresh). Every import from outside the folder is **written into `Maps/`** first, named after the map's title. Duplicates are detected by SHA-256 of the file. |
@@ -90,26 +90,55 @@ bash -l -c 'cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTes
 
 ## Phase 0: Toolchain And Project Skeleton
 
-Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit tests, using Wingspan's toolchain.
+Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit tests, using the pinned toolchain.
 
-- [x] **PT-0.1** Check the toolchain installed for Wingspan (Commit: none — environment only)
-  - **Repos:** none
-  - **Read:** /etc/sandbox-persistent.sh, /home/nathan/wingspan/roadmap.md (step WS-0.1)
-  - **Edit:** none, unless a check fails
+- [ ] **PT-0.1** Install JDK 21 and the Android SDK in the sandbox and persist the environment (Commit: TBD)
+  - **Repos:** none (environment only; nothing to commit)
+  - **Read:** /etc/sandbox-persistent.sh
+  - **Edit:** /etc/sandbox-persistent.sh, ~/.gradle/gradle.properties
   - **Instructions:**
-    1. Run the Verify command below. If every check passes, the step is done.
-    2. If anything is missing (a fresh sandbox), perform Wingspan's WS-0.1 exactly as written there, with the same versions and paths.
-  - **Verify:** `bash -l -c 'java -version 2>&1 | grep -v "Picked up" | head -1; echo JAVA_HOME=$JAVA_HOME; which sdkmanager; sdkmanager --list_installed 2>/dev/null | grep -E "platforms[;/]android-36|build-tools[;/]36.0.0|platform-tools"'`
-  - **Done when:** Java 21, `JAVA_HOME`, `sdkmanager` on the path and the three SDK packages are all present.
+    1. Run the Verify command first. If every check already passes, the step is done; change nothing. Otherwise do the rest, skipping any part that is already in place.
+    2. Install packages: `sudo apt-get update && sudo apt-get install -y openjdk-21-jdk-headless unzip zip`.
+    3. Install the Android command-line tools:
+       ```bash
+       mkdir -p "$HOME/android-sdk/cmdline-tools"
+       curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip
+       rm -rf /tmp/cmdline-tools && unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools
+       mv /tmp/cmdline-tools/cmdline-tools "$HOME/android-sdk/cmdline-tools/latest"
+       ```
+    4. Accept licences and install the SDK packages (the proxy settings in `JAVA_TOOL_OPTIONS` are honoured by `sdkmanager`):
+       ```bash
+       export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ANDROID_HOME="$HOME/android-sdk"
+       yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null
+       $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+       ```
+    5. Append this block to `/etc/sandbox-persistent.sh` (it is sourced before every shell command; write the real absolute home directory instead of `$HOME` if the file is read by another user). The `case` guard keeps `PATH` from growing; do **not** guard with a flag variable, because the harness keeps exported variables between commands but resets `PATH`. Never add shell-completion scripts to this file.
+       ```bash
+       export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+       export ANDROID_HOME="$HOME/android-sdk"
+       export ANDROID_SDK_ROOT=$ANDROID_HOME
+       case ":$PATH:" in *":$JAVA_HOME/bin:"*) ;; *) export PATH=$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH ;; esac
+       ```
+    6. Create `~/.gradle/gradle.properties` with the proxy taken from `echo "$JAVA_TOOL_OPTIONS"` (expected host `gateway.docker.internal`, port `3128`):
+       ```properties
+       systemProp.http.proxyHost=gateway.docker.internal
+       systemProp.http.proxyPort=3128
+       systemProp.https.proxyHost=gateway.docker.internal
+       systemProp.https.proxyPort=3128
+       systemProp.http.nonProxyHosts=localhost|127.*|[::1]|gateway.docker.internal
+       org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8
+       ```
+  - **Verify:** `bash -l -c 'java -version 2>&1 | grep -v "Picked up" | head -1; echo JAVA_HOME=$JAVA_HOME; which sdkmanager; sdkmanager --list_installed 2>/dev/null | grep -E "platforms[;/]android-36|build-tools[;/]36.0.0|platform-tools"'` (a self-updated `sdkmanager` prints `/`-delimited package names, hence `[;/]`)
+  - **Done when:** `java -version` reports 21.x; `JAVA_HOME` points at the JDK 21 directory; `which sdkmanager` resolves under `$ANDROID_HOME/cmdline-tools/latest/bin`; the three SDK packages are listed; `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest` passes in a fresh login shell (the Phase 0 build files are already committed).
 
 - [x] **PT-0.2** Create the Gradle wrapper, root build files, version catalog and gitignore (Commit: f2aec44)
   - **Repos:** portolan
-  - **Read:** /home/nathan/wingspan/settings.gradle.kts, /home/nathan/wingspan/build.gradle.kts, /home/nathan/wingspan/gradle.properties, /home/nathan/wingspan/gradle/libs.versions.toml, /home/nathan/wingspan/.gitignore
+  - **Read:** none (completed; the committed files are authoritative)
   - **Edit:** gradlew, gradlew.bat, gradle/wrapper/gradle-wrapper.jar, gradle/wrapper/gradle-wrapper.properties, settings.gradle.kts, build.gradle.kts, gradle.properties, gradle/libs.versions.toml, .gitignore
   - **Instructions:**
-    1. Copy from Wingspan, unchanged: `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`, `gradle/wrapper/gradle-wrapper.properties` (Gradle 8.14.5), `build.gradle.kts`, `gradle.properties`, `.gitignore`.
-    2. Copy `settings.gradle.kts` and change `rootProject.name` to `"portolan"`.
-    3. Copy `gradle/libs.versions.toml` and add:
+    1. Create (completed; now committed): `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`, `gradle/wrapper/gradle-wrapper.properties` (Gradle 8.14.5), `build.gradle.kts`, `gradle.properties`, `.gitignore`.
+    2. Create `settings.gradle.kts` and set `rootProject.name` to `"portolan"`.
+    3. Create `gradle/libs.versions.toml` with the pinned versions in the design table and these Proj4J entries:
        ```toml
        [versions]
        proj4j = "1.5.0"
@@ -118,22 +147,22 @@ Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit 
        proj4j = { group = "org.locationtech.proj4j", name = "proj4j", version.ref = "proj4j" }
        proj4j-epsg = { group = "org.locationtech.proj4j", name = "proj4j-epsg", version.ref = "proj4j" }
        ```
-       (merge into the existing sections; keep every Wingspan entry, including `nanohttpd`).
+       (alongside every other pinned library, including `nanohttpd`).
     4. Make `gradlew` executable (`chmod +x gradlew`, and `git update-index --chmod=+x gradlew` after adding).
   - **Verify:** `cd /home/nathan/portolan && ./gradlew --version`
   - **Done when:** the wrapper reports Gradle 8.14.5; `git status` shows no build output.
 
 - [x] **PT-0.3** Add the `app` module with an empty Compose screen and a smoke test (Commit: c2608bc)
   - **Repos:** portolan
-  - **Read:** /home/nathan/wingspan/app/build.gradle.kts, /home/nathan/wingspan/app/src/main/AndroidManifest.xml, /home/nathan/wingspan/app/src/main/res/ (launcher icon and values)
+  - **Read:** none (completed; the committed files are authoritative)
   - **Edit:** app/build.gradle.kts, app/src/main/AndroidManifest.xml, app/src/main/java/com/portolan/app/PortolanApplication.kt, app/src/main/java/com/portolan/app/AppContainer.kt, app/src/main/java/com/portolan/app/MainActivity.kt, app/src/main/java/com/portolan/app/ui/theme/Theme.kt, app/src/main/res/values/strings.xml, app/src/main/res/xml/network_security_config.xml, app/src/main/res/xml/file_paths.xml, launcher icon resources, app/src/test/java/com/portolan/app/SmokeTest.kt
   - **Instructions:**
-    1. `app/build.gradle.kts`: copy Wingspan's and change `namespace` and `applicationId` to `com.portolan.app`; keep every plugin and dependency; add `implementation(libs.proj4j)` and `implementation(libs.proj4j.epsg)`.
+    1. `app/build.gradle.kts`: `namespace` and `applicationId` `com.portolan.app`, every pinned plugin and dependency from the design table, plus `implementation(libs.proj4j)` and `implementation(libs.proj4j.epsg)`.
     2. Manifest: permissions `INTERNET`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS`, `WAKE_LOCK`. Application `android:name=".PortolanApplication"`, label `Portolan`, `android:networkSecurityConfig="@xml/network_security_config"`. `MainActivity` exported with the launcher intent filter, `launchMode="singleTask"`, and `configChanges="orientation|screenSize|keyboardHidden"`. A `FileProvider` with authority `${applicationId}.fileprovider` and `@xml/file_paths`.
     3. `network_security_config.xml`: base config cleartext not permitted; a `domain-config cleartextTrafficPermitted="true"` for `127.0.0.1` only.
     4. `file_paths.xml`: `<cache-path name="exports" path="exports/" />`.
     5. `PortolanApplication` creates `AppContainer` (empty for now). `MainActivity` sets a Compose `PortolanTheme { Text("Portolan") }`. `Theme.kt` holds light and dark Material 3 colour schemes and a `nightMode: Boolean` parameter (used in Phase 8).
-    6. Launcher icon: a simple vector (a compass rose or a north arrow over a chart square) as an adaptive icon in `mipmap-anydpi-v26`, like Wingspan's.
+    6. Launcher icon: a simple vector (a compass rose or a north arrow over a chart square) as an adaptive icon in `mipmap-anydpi-v26`.
     7. `SmokeTest`: `assertEquals(4, 2 + 2)`.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build succeeds and `SmokeTest` passes; **(manual, on device)** the app launches and shows "Portolan".
@@ -152,7 +181,7 @@ Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit 
 Acceptance criteria for Phase 0:
 
 - `./gradlew assembleDebug testDebugUnitTest` passes from a clean clone.
-- The app id is `com.portolan.app` and no Wingspan names remain outside comments.
+- The app id is `com.portolan.app` and no names from other projects remain anywhere in the repository.
 
 ## Phase 1: PDF Object Reader
 
@@ -265,75 +294,132 @@ Acceptance criteria for Phase 2:
 
 ## Phase 3: Data Layer And Import
 
-Goal: maps can be added from every source, are copied into app storage, inspected and recorded, and appear in a list.
+Goal: maps can be added from every source, are saved in the Portolan folder, inspected and recorded, and appear in a list.
 
-- [ ] **PT-3.1** Add the Room database, map entity and settings store (Commit: TBD)
+- [ ] **PT-3.1a** Add the Room database and the map entity (Commit: TBD)
   - **Repos:** portolan
-  - **Read:** /home/nathan/wingspan/app/src/main/java/com/wingspan/app/data/ (database and DataStore patterns)
-  - **Edit:** app/src/main/java/com/portolan/app/data/db/PortolanDatabase.kt, app/src/main/java/com/portolan/app/data/db/MapEntity.kt, app/src/main/java/com/portolan/app/data/db/MapDao.kt, app/src/main/java/com/portolan/app/data/MapRepository.kt, app/src/main/java/com/portolan/app/data/settings/Settings.kt, app/src/main/java/com/portolan/app/data/settings/SettingsRepository.kt, app/src/main/java/com/portolan/app/AppContainer.kt, app/src/test/java/com/portolan/app/data/SettingsTest.kt
+  - **Read:** app/src/main/java/com/portolan/app/AppContainer.kt
+  - **Edit:** app/src/main/java/com/portolan/app/data/db/PortolanDatabase.kt, app/src/main/java/com/portolan/app/data/db/MapEntity.kt, app/src/main/java/com/portolan/app/data/db/MapDao.kt, app/src/main/java/com/portolan/app/data/MapRepository.kt, app/src/main/java/com/portolan/app/AppContainer.kt
   - **Instructions:**
-    1. `MapEntity` (table `maps`): `id: String` (UUID, primary key), `title`, `fileName`, `sha256`, `sizeBytes`, `importedAtMs`, `lastOpenedMs: Long?`, `pageIndex`, `cropBoxJson`, `rotate`, `georefJson` (serialized `GeoReference`), `renderState` (`PENDING`, `RENDERING`, `READY`, `FAILED`), `renderProgress: Float`, `pageLevels: Int`, `level0Scale: Double` (pixels per PDF point), `error: String?`, `documentUri: String` (the PDF in the Portolan folder), `fileMissing: Boolean`. Database version 1, `exportSchema = false`.
+    1. `MapEntity` (table `maps`): `id: String` (UUID, primary key), `title`, `fileName`, `sha256`, `sizeBytes`, `importedAtMs`, `lastOpenedMs: Long?`, `pageIndex`, `cropBoxJson`, `rotate`, `georefJson` (serialized `GeoReference`), `renderState` (`PENDING`, `RENDERING`, `READY`, `FAILED`), `renderProgress: Float`, `pageLevels: Int`, `level0Scale: Double` (pixels per PDF point), `error: String?`, `documentUri: String` (the PDF in the Portolan folder), `fileMissing: Boolean`. Database `PortolanDatabase` version 1, `exportSchema = false`, one entity for now.
     2. `MapDao`: `observeAll(): Flow<List<MapEntity>>`, `get(id)`, `findBySha(sha)`, `insert`, `update`, `delete`.
-    3. `Settings` data class with every field in the design table (`profile`, `landUnits`, `landCoordinateFormat`, `northReference`, `keepScreenOn`, `quilting`, `crop`, `nightMode`, `gpsIntervalS = 1`, `safetyAccepted`, `marineBannerShown`, `folderUri: String?`, `navTarget: LatLon?`), enums for the choices, and `SettingsRepository` over DataStore preferences with `settings: Flow<Settings>` and `update { }`. `Settings` is `@Serializable` so it can be mirrored to `portolan-settings.json` (PT-3.4); `folderUri` is not written to the JSON. Enum `name` values are the stored format; never rename them.
-    4. `AppContainer` exposes `database`, `mapRepository`, `settingsRepository`.
-    5. `SettingsTest`: defaults match the design table (pure mapping function from an empty preferences map).
+    3. `MapRepository` wraps `MapDao` one-to-one (`maps: Flow<List<MapEntity>>`, `get`, `findBySha`, `insert`, `update`, `delete`).
+    4. `AppContainer` builds the database lazily with `Room.databaseBuilder(context, PortolanDatabase::class.java, "portolan.db")` and exposes `database` and `mapRepository`.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
-  - **Done when:** the build passes, KSP generates the DAO, `SettingsTest` passes.
+  - **Done when:** the build passes and KSP generates `MapDao`.
+
+- [ ] **PT-3.1b** Add the settings model and store (Commit: TBD)
+  - **Repos:** portolan
+  - **Read:** app/src/main/java/com/portolan/app/AppContainer.kt, app/src/main/java/com/portolan/app/domain/geo/LatLon.kt
+  - **Edit:** app/src/main/java/com/portolan/app/data/settings/Settings.kt, app/src/main/java/com/portolan/app/data/settings/SettingsRepository.kt, app/src/main/java/com/portolan/app/AppContainer.kt, app/src/test/java/com/portolan/app/data/SettingsTest.kt
+  - **Instructions:**
+    1. `Settings` data class with every field in the design table (`profile`, `landUnits`, `landCoordinateFormat`, `northReference`, `keepScreenOn`, `quilting`, `crop`, `nightMode`, `gpsIntervalS = 1`, `safetyAccepted`, `marineBannerShown`, `folderUri: String?`, `navTarget: LatLon?`) and enums for the choices, with the defaults from the *Defaults* row. `Settings` is `@Serializable` so it can be mirrored to `portolan-settings.json` later; `folderUri` is not written to the JSON. Enum `name` values are the stored format; never rename them.
+    2. `SettingsRepository(dataStore: DataStore<Preferences>)` over DataStore preferences, with `val Context.settingsDataStore by preferencesDataStore(name = "settings")`. One `Preferences.Key` per field in a private `Keys` object (`stringPreferencesKey`, `booleanPreferencesKey`, `intPreferencesKey`, `doublePreferencesKey` for the two `navTarget` coordinates). `val settings: Flow<Settings>` maps preferences to `Settings` through a pure function `Settings.fromPreferences(prefs)`; each enum is read with `runCatching { enumValueOf<E>(it) }.getOrNull() ?: default`, so an unknown stored value falls back to the default. `suspend fun update(transform: (Settings) -> Settings)` reads the current value, applies the transform and writes every key inside `dataStore.edit { }`.
+    3. `AppContainer` exposes `settingsRepository` built from `context.settingsDataStore`.
+    4. `SettingsTest`: `Settings.fromPreferences(emptyPreferences())` equals the defaults in the design table; an unknown enum string falls back to the default.
+  - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
+  - **Done when:** the build passes and `SettingsTest` passes.
 
 - [ ] **PT-3.2** Implement the import pipeline (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/geo/GeoPdfInspector.kt, app/src/main/java/com/portolan/app/data/MapRepository.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/storage/PortolanFolder.kt, app/src/main/java/com/portolan/app/data/importer/MapImporter.kt, app/src/main/java/com/portolan/app/data/importer/ImportResult.kt, app/src/main/java/com/portolan/app/data/MapRepository.kt
   - **Instructions:**
-    1. `PortolanFolder` (`data/storage/PortolanFolder.kt`): wraps the folder URI with `DocumentFile`; `ensureLayout()` creates `Maps/`, `Tracks/`, `Overlays/`; `createFile(sub, name, mime): Uri` picks a free name (`Name.pdf`, `Name (2).pdf`, …); `list(sub)`, `rename(uri, name)`, `delete(uri)`. Until the folder is chosen (PT-3.4), importing is disabled and the list shows the folder setup instead.
+    1. `PortolanFolder` (`data/storage/PortolanFolder.kt`): wraps the folder URI with `DocumentFile`; `ensureLayout()` creates `Maps/`, `Tracks/`, `Overlays/`; `createFile(sub, name, mime): Uri` picks a free name (`Name.pdf`, `Name (2).pdf`, …); `list(sub)`, `rename(uri, name)`, `delete(uri)`. Until the folder is chosen (the folder setup screen), importing is disabled and the list shows the folder setup instead.
     2. `MapImporter.importExternal(uri: Uri, displayName: String?): ImportResult` on `Dispatchers.IO` (share, picker, link, QR): stream the content into `cacheDir/import-<uuid>.pdf` while computing SHA-256 and size; if a map with that SHA exists, delete the temp file and return `Duplicate(existingId)`; inspect with `GeoPdfInspector` over a `ChannelByteSource`; `NotGeoreferenced` → delete and return `NotGeoreferenced` ("This PDF has no map coordinates. Export it from QGIS with 'Create Geospatial PDF' ticked."); `Unsupported` → delete and return it; `Georeferenced` → title = PDF title or the file name without `.pdf`; copy the temp file to `Maps/<title>.pdf` in the Portolan folder, delete the temp file, insert a `MapEntity` with that `documentUri` and `renderState = PENDING`, and return `Imported(id)`.
     3. `MapImporter.importInFolder(documentUri)` (used by the folder scan): the same checks, reading the file in place, with no copy.
     4. `MapRepository.delete(id, deleteFile: Boolean)` deletes the row and `filesDir/maps/<id>/` (pyramid and tile cache), and the PDF when `deleteFile`; `rename(id, title)` renames the row and the file (`<title>.pdf`).
     5. `ImportResult` is a sealed interface: `Imported(id)`, `Duplicate(id)`, `NotGeoreferenced`, `Unsupported(reason)`, `Failed(message)`.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
-  - **Done when:** the build passes; **(manual, on device)** checked in PT-3.4.
+  - **Done when:** the build passes; **(manual, on device)** a map imported from the picker or a share shows in the list with its title and size.
 
 - [ ] **PT-3.3** Add the map list screen and the "Add map" entry points (Commit: TBD)
   - **Repos:** portolan
-  - **Read:** app/src/main/java/com/portolan/app/data/importer/MapImporter.kt, /home/nathan/wingspan/app/src/main/java/com/wingspan/app/ui/ (navigation and screen patterns)
+  - **Read:** app/src/main/java/com/portolan/app/data/importer/MapImporter.kt, app/src/main/java/com/portolan/app/MainActivity.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/AppNav.kt, app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt, app/src/main/java/com/portolan/app/MainActivity.kt, app/src/main/AndroidManifest.xml
   - **Instructions:**
-    1. Navigation-compose graph: `maps` (start), `map/{id}`, `sheet/{id}`, `tracks`, `settings`.
+    1. `AppNav`: a `NavHost(rememberNavController(), startDestination = "maps")` with one `composable` per route: `maps`, `map/{id}`, `sheet/{id}`, `tracks`, `settings` (routes whose screens do not exist yet show a `Text` placeholder). `MainActivity` sets `PortolanTheme { AppNav() }`.
     2. `MapListScreen`: a list of cards (thumbnail from the last page-pyramid level once READY, title, size, render progress bar while `RENDERING`, error text when `FAILED`, "File missing" when `fileMissing`). Long-press → Rename / Delete (the confirmation dialog has "Also delete the PDF from your Portolan folder", ticked by default). Tap a READY map → `map/{id}`. Empty state: one large "Add a map" button and one line explaining where maps come from.
-    3. A floating **Add** button opens a menu: "From a file" (`OpenDocument` with `application/pdf`), "From a link" (dialog with a URL field; implemented in PT-3.4), and a line "Or put PDFs in Portolan/Maps" that opens the folder in the Files app.
+    3. A floating **Add** button opens a menu: "From a file" (`OpenDocument` with `application/pdf`), "From a link" (a dialog with a URL field that calls `MapListViewModel.importLink(url)`, a stub that shows the snackbar "Links are not set up yet" until a later step fills it), and a line "Or put PDFs in Portolan/Maps" that opens the folder in the Files app.
     4. Manifest: on `MainActivity` add intent filters for `ACTION_SEND` and `ACTION_VIEW` with `mimeType="application/pdf"` (`DEFAULT` and `BROWSABLE` categories for VIEW). `MainActivity.onCreate`/`onNewIntent` hand the URI to `MapListViewModel.importUri`, which shows a snackbar with the result ("Added <title>", "Already in your maps", or the error sentence).
     5. Sorting: maps whose footprint contains the last known location first (badge "You are here"), then by `lastOpenedMs` descending, then title. Location is read once from `FusedLocationProviderClient.lastLocation` if permission is already granted; the list never asks for permission itself.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** sharing `iso32000_utm19.pdf` from the Files app adds it to the list; sharing `not_georeferenced.pdf` shows the "no map coordinates" message; sharing the same map twice says "Already in your maps".
 
-- [ ] **PT-3.4** Add the Portolan folder setup, folder scan and import from a link (Commit: TBD)
+- [ ] **PT-3.4a** Import a map from a web link (Commit: TBD)
   - **Repos:** portolan
-  - **Read:** app/src/main/java/com/portolan/app/data/importer/MapImporter.kt, app/src/main/java/com/portolan/app/data/settings/SettingsRepository.kt
-  - **Edit:** app/src/main/java/com/portolan/app/data/importer/LinkDownloader.kt, app/src/main/java/com/portolan/app/data/storage/FolderScanner.kt, app/src/main/java/com/portolan/app/data/storage/SettingsMirror.kt, app/src/main/java/com/portolan/app/ui/setup/FolderSetupScreen.kt, app/src/main/res/xml/data_extraction_rules.xml, app/src/main/AndroidManifest.xml, app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt
+  - **Read:** app/src/main/java/com/portolan/app/data/importer/MapImporter.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt
+  - **Edit:** app/src/main/java/com/portolan/app/data/importer/LinkDownloader.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt, app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt
   - **Instructions:**
-    1. `LinkDownloader.download(url): Uri`: HTTPS only (reject `http:` with a message), `HttpURLConnection` following redirects, progress from `Content-Length`, into `cacheDir/downloads/`, then `MapImporter.import`. A response whose first bytes are not `%PDF-` fails with "That link isn't a PDF file (it may be a web page about the file)."
-    2. Add a `setup` route to `AppNav`. `FolderSetupScreen`, shown after the safety screen whenever `folderUri` is unset or its permission is gone: one paragraph ("Portolan keeps your maps and tracks in a folder you choose, so they survive reinstalling the app or moving to a new phone. Pick or create a folder such as Documents/Portolan.") and a "Choose folder" button (`OpenDocumentTree`, initial location Documents where the picker supports it, `takePersistableUriPermission` read+write). Then `ensureLayout()`, and if `portolan-settings.json` exists, load it into settings (keeping `safetyAccepted`).
-    3. `FolderScanner.scan()`: lists `Maps/*.pdf` and imports, in place, any whose `(name, size, lastModified)` is not yet indexed (index kept as JSON in DataStore; on a fresh install it is empty, so every map is imported and rendered again); sets `fileMissing` on maps whose document is gone and clears it if it returns. GPX files are handled in PT-7.3. Runs at app start and on pull-to-refresh in the list.
-    4. `SettingsMirror`: on every settings change (debounced 2 s), write `portolan-settings.json` to the folder root.
-    5. `data_extraction_rules.xml` (and `android:dataExtractionRules`/`fullBackupContent` on API < 31): include the database and DataStore, exclude `files/maps/`.
-    6. Settings → "Portolan folder" shows the folder name and "Change folder…" (runs the same picker, then a scan; nothing is moved).
+    1. `LinkDownloader.download(url, onProgress: (Float) -> Unit): Uri`: HTTPS only (reject `http:` with the message "Only https links can be imported."), `HttpURLConnection` following redirects, progress from `Content-Length`, written into `cacheDir/downloads/`, then handed to `MapImporter.import`. A response whose first bytes are not `%PDF-` fails with "That link isn't a PDF file (it may be a web page about the file)."
+    2. `MapListViewModel.importLink(url)` runs the download on `Dispatchers.IO`, exposes progress as `StateFlow<Float?>`, and reports the result through the same snackbar as `importUri`.
+    3. `MapListScreen` shows a determinate progress bar under the top bar while a link download runs, with a Cancel button.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
-  - **Done when:** the build passes; **(manual, on device)** a direct HTTPS link to a GeoPDF imports and its PDF appears in `Portolan/Maps` in the Files app; a PDF copied into `Portolan/Maps` (e.g. from a computer or a Syncthing folder) appears after pull-to-refresh; **uninstall the app, reinstall it, choose the same folder: every map and setting comes back** (maps re-render).
+  - **Done when:** the build passes; **(manual, on device)** a direct HTTPS link to a GeoPDF imports and its PDF appears in `Portolan/Maps` in the Files app.
 
-- [ ] **PT-3.5** Import a map by scanning a QR code (Commit: TBD)
+- [ ] **PT-3.4b** Add the Portolan folder setup and the settings mirror (Commit: TBD)
   - **Repos:** portolan
-  - **Read:** app/src/main/java/com/portolan/app/data/importer/LinkDownloader.kt, this roadmap's *QR import* design row
-  - **Edit:** gradle/libs.versions.toml, app/build.gradle.kts, app/src/main/AndroidManifest.xml, app/src/main/java/com/portolan/app/domain/importer/QrPayload.kt, app/src/main/java/com/portolan/app/domain/importer/HtmlPdfLinks.kt, app/src/main/java/com/portolan/app/data/importer/LinkDownloader.kt, app/src/main/java/com/portolan/app/data/importer/QrScanner.kt, app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt, app/src/test/java/com/portolan/app/domain/importer/QrPayloadTest.kt
+  - **Read:** app/src/main/java/com/portolan/app/data/storage/PortolanFolder.kt, app/src/main/java/com/portolan/app/data/settings/SettingsRepository.kt, app/src/main/AndroidManifest.xml
+  - **Edit:** app/src/main/java/com/portolan/app/ui/setup/FolderSetupScreen.kt, app/src/main/java/com/portolan/app/data/storage/SettingsMirror.kt, app/src/main/java/com/portolan/app/ui/AppNav.kt, app/src/main/res/xml/data_extraction_rules.xml, app/src/main/AndroidManifest.xml
   - **Instructions:**
-    1. Version catalog: `playServicesCodeScanner = "16.1.0"` and `play-services-code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "playServicesCodeScanner" }`; add it to the app's dependencies. If a newer 16.x is available from `https://dl.google.com/dl/android/maven2/` and builds with `compileSdk 36` and AGP 8.13, it may be used instead; record the version in the commit body. Add `<meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />` to the manifest's application element so Play services fetches the scanner module at install time.
-    2. `domain/importer/QrPayload.kt` (pure Kotlin): `sealed interface QrPayload { data class MapUrl(val url: String) : QrPayload; data class Text(val text: String) : QrPayload }` and `fun parse(raw: String): QrPayload` following the design row (trim whitespace; accept `https://`; upgrade `http://` to `https://`; unwrap `portolan://import?url=` and `qfield://local?import=` with URL decoding; everything else is `Text`).
-    3. `domain/importer/HtmlPdfLinks.kt`: `fun find(html: String, baseUrl: String): List<String>` — absolute URLs of `href` values that end in `.pdf` (case-insensitive, ignoring a query string), resolved against `baseUrl`, same host first, at most 5, no duplicates.
-    4. `LinkDownloader`: when the first bytes are not `%PDF-` and the content type is `text/html`, read up to 1 MB of the page, try each `HtmlPdfLinks.find` result in order, and import the first one that is a PDF; otherwise fail with the design row's message and the page URL (the UI offers Open in browser).
-    5. `QrScanner.scan(activity): String?` wraps `GmsBarcodeScanning.getClient(activity, GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()).startScan()` with `kotlinx-coroutines-play-services` `await()`; cancel returns null; a module-not-available failure maps to the "needs a connection the first time" message.
-    6. Add "Scan a QR code" to the Add menu, between "From a file" and "From a link". A `MapUrl` result starts the link import with the same progress UI; a `Text` result shows a dialog with the text and Copy / Close.
-    7. `QrPayloadTest`: `https://caltopo.com/p/ABC12` → `MapUrl` unchanged; `http://example.com/a.pdf` → `MapUrl("https://example.com/a.pdf")`; `qfield://local?import=https%3A%2F%2Fexample.com%2Fmap.pdf` → `MapUrl("https://example.com/map.pdf")`; `portolan://import?url=https://example.com/m.pdf` → `MapUrl`; `Meet at the trailhead 7am` → `Text`. `HtmlPdfLinks` test: a page with `<a href="/files/map.pdf?dl=1">`, `<a href="https://other.org/x.pdf">` and `<a href="/about">` at base `https://caltopo.com/p/ABC` returns `https://caltopo.com/files/map.pdf?dl=1` then `https://other.org/x.pdf`.
+    1. Add a `setup` route to `AppNav`. `FolderSetupScreen` is shown, after the safety screen once that exists, whenever `folderUri` is unset or its permission is gone: one paragraph ("Portolan keeps your maps and tracks in a folder you choose, so they survive reinstalling the app or moving to a new phone. Pick or create a folder such as Documents/Portolan.") and a "Choose folder" button (`OpenDocumentTree`, initial location Documents where the picker supports it, `takePersistableUriPermission` with read and write). Then call `PortolanFolder.ensureLayout()`, and if `portolan-settings.json` exists in the folder, load it into the settings (keeping the local `safetyAccepted`).
+    2. `SettingsMirror`: collects `SettingsRepository.settings`, and on every change (debounced 2 s) writes `portolan-settings.json` (the `Settings` JSON without `folderUri`) to the folder root. Started from `AppContainer` once a folder is chosen.
+    3. `data_extraction_rules.xml` (and `android:dataExtractionRules` on the application element, plus `android:fullBackupContent` for API < 31): include the database and DataStore, exclude `files/maps/`.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
-  - **Done when:** `QrPayloadTest` passes; **(manual, on device)** scanning the QR code on a CalTopo GeoPDF (on paper or on another screen) imports that map; scanning a QR code with plain text shows the text; with Wi-Fi and data off on a phone that has used the scanner before, scanning still works and the download fails with a clear message.
+  - **Done when:** the build passes; **(manual, on device)** choosing a folder creates `Maps/`, `Tracks/`, `Overlays/` and `portolan-settings.json` in it, and changing a setting updates the JSON within a few seconds.
+
+- [ ] **PT-3.4c** Scan the Portolan folder for maps (Commit: TBD)
+  - **Repos:** portolan
+  - **Read:** app/src/main/java/com/portolan/app/data/importer/MapImporter.kt, app/src/main/java/com/portolan/app/data/storage/PortolanFolder.kt, app/src/main/java/com/portolan/app/data/MapRepository.kt
+  - **Edit:** app/src/main/java/com/portolan/app/data/storage/FolderScanner.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt, app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt
+  - **Instructions:**
+    1. `FolderScanner.scan()`: lists `Maps/*.pdf` and imports in place, through `MapImporter`, every file whose `(name, size, lastModified)` is not yet in the scan index. The index is a JSON string kept in DataStore under its own key; on a fresh install it is empty, so every map is imported and rendered again. Sets `fileMissing = true` on maps whose document is gone and clears it if the file returns. GPX files in `Tracks/` and `Overlays/` are not touched here.
+    2. `MapListViewModel` runs `scan()` at app start (once the folder is set) and on pull-to-refresh; `MapListScreen` wraps the list in a pull-to-refresh container.
+  - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
+  - **Done when:** the build passes; **(manual, on device)** a PDF copied into `Portolan/Maps` (from a computer or a Syncthing folder) appears after pull-to-refresh; **uninstall the app, reinstall it, choose the same folder: every map and setting comes back** (maps re-render).
+
+- [ ] **PT-3.5a** Add the QR payload and HTML link parsers (Commit: TBD)
+  - **Repos:** portolan
+  - **Read:** none
+  - **Edit:** app/src/main/java/com/portolan/app/domain/importer/QrPayload.kt, app/src/main/java/com/portolan/app/domain/importer/HtmlPdfLinks.kt, app/src/test/java/com/portolan/app/domain/importer/QrPayloadTest.kt
+  - **Instructions:**
+    1. `domain/importer/QrPayload.kt` (pure Kotlin, no `android.*`): `sealed interface QrPayload { data class MapUrl(val url: String) : QrPayload; data class Text(val text: String) : QrPayload }` and `fun parse(raw: String): QrPayload`. Trim whitespace; accept `https://`; upgrade `http://` to `https://`; unwrap `portolan://import?url=<https URL>` and QField's `qfield://local?import=<https URL>` with URL decoding to that URL; everything else is `Text`.
+    2. `domain/importer/HtmlPdfLinks.kt`: `fun find(html: String, baseUrl: String): List<String>` returns the absolute URLs of `href` values that end in `.pdf` (case-insensitive, ignoring a query string when checking), resolved against `baseUrl`, same host as `baseUrl` first, at most 5, no duplicates.
+    3. `QrPayloadTest`: `https://caltopo.com/p/ABC12` → `MapUrl` unchanged; `http://example.com/a.pdf` → `MapUrl("https://example.com/a.pdf")`; `qfield://local?import=https%3A%2F%2Fexample.com%2Fmap.pdf` → `MapUrl("https://example.com/map.pdf")`; `portolan://import?url=https://example.com/m.pdf` → `MapUrl("https://example.com/m.pdf")`; `Meet at the trailhead 7am` → `Text`. `HtmlPdfLinks` test: a page with `<a href="/files/map.pdf?dl=1">`, `<a href="https://other.org/x.pdf">` and `<a href="/about">` at base `https://caltopo.com/p/ABC` returns `https://caltopo.com/files/map.pdf?dl=1` then `https://other.org/x.pdf`.
+  - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
+  - **Done when:** `QrPayloadTest` passes; no `android.*` imports in `domain/importer`.
+
+- [ ] **PT-3.5b** Fall back to PDF links found in a web page (Commit: TBD)
+  - **Repos:** portolan
+  - **Read:** app/src/main/java/com/portolan/app/data/importer/LinkDownloader.kt, app/src/main/java/com/portolan/app/domain/importer/HtmlPdfLinks.kt
+  - **Edit:** app/src/main/java/com/portolan/app/data/importer/LinkDownloader.kt
+  - **Instructions:**
+    1. In `LinkDownloader.download`, when the first bytes of the response are not `%PDF-` and the content type is `text/html`, read up to 1 MB of the page and try each `HtmlPdfLinks.find(html, url)` result in order, importing the first one that is a real PDF.
+    2. If none is a PDF, fail with a `NotAPdfException(pageUrl)` whose message is "This QR code opens a web page, not a map file", carrying the page URL so the UI can offer an Open in browser button. Keep the existing "That link isn't a PDF file…" message for non-HTML, non-PDF responses.
+  - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
+  - **Done when:** the build passes; **(manual, on device)** a link to a web page that links to a PDF imports that PDF; a link to a page with no PDF link shows the web-page message.
+
+- [ ] **PT-3.5c** Add the Google code scanner dependency and wrapper (Commit: TBD)
+  - **Repos:** portolan
+  - **Read:** gradle/libs.versions.toml, app/build.gradle.kts
+  - **Edit:** gradle/libs.versions.toml, app/build.gradle.kts, app/src/main/AndroidManifest.xml, app/src/main/java/com/portolan/app/data/importer/QrScanner.kt
+  - **Instructions:**
+    1. Version catalog: `playServicesCodeScanner = "16.1.0"` and `play-services-code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "playServicesCodeScanner" }`; add `implementation(libs.play.services.code.scanner)` to the app. If a newer 16.x is available from `https://dl.google.com/dl/android/maven2/` and builds with `compileSdk 36` and AGP 8.13, it may be used instead; record the version in the commit body. Also add `kotlinx-coroutines-play-services` (version `1.10.2`) for `await()` if it is not already in the catalog.
+    2. Add `<meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />` inside the manifest's `application` element so Play services fetches the scanner module at install time. The scanner shows its own camera UI, so no camera permission and no CameraX are added.
+    3. `QrScanner.scan(activity: Activity): String?` wraps `GmsBarcodeScanning.getClient(activity, GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()).startScan().await()` and returns `rawValue`; a cancel returns `null`; a module-not-available failure throws `ScannerUnavailableException` with the message "The QR scanner needs a connection the first time it is used."
+  - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
+  - **Done when:** the build passes and the dependency resolves from `dl.google.com`.
+
+- [ ] **PT-3.5d** Add "Scan a QR code" to the Add menu (Commit: TBD)
+  - **Repos:** portolan
+  - **Read:** app/src/main/java/com/portolan/app/data/importer/QrScanner.kt, app/src/main/java/com/portolan/app/domain/importer/QrPayload.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt
+  - **Edit:** app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt
+  - **Instructions:**
+    1. Add "Scan a QR code" to the Add menu, between "From a file" and "From a link". It calls `QrScanner.scan(activity)`, then `QrPayload.parse`.
+    2. A `MapUrl` result calls `MapListViewModel.importLink(url)` with the same progress UI as a link import. A `Text` result shows a dialog with the text and Copy / Close buttons.
+    3. A `NotAPdfException` shows its message with an "Open in browser" button that opens the carried page URL. A `ScannerUnavailableException` shows its message in a snackbar.
+  - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
+  - **Done when:** the build passes; **(manual, on device)** scanning the QR code on a CalTopo GeoPDF (on paper or on another screen) imports that map; scanning a QR code with plain text shows the text; with Wi-Fi and data off on a phone that has used the scanner before, scanning still works and the download fails with a clear message.
 
 Acceptance criteria for Phase 3:
 
@@ -371,18 +457,18 @@ Goal: an imported map becomes a page pyramid once, and the map screen can fetch 
 
 - [ ] **PT-4.3** Serve Web Mercator tiles from a loopback server (Commit: TBD)
   - **Repos:** portolan
-  - **Read:** /home/nathan/wingspan/app/src/main/java/com/wingspan/app/data/ (the `LocalStyleServer` NanoHTTPD pattern), app/src/main/java/com/portolan/app/domain/tiles/*.kt
+  - **Read:** app/src/main/java/com/portolan/app/domain/tiles/TileWarp.kt, app/src/main/java/com/portolan/app/domain/tiles/TileMath.kt, app/src/main/java/com/portolan/app/AppContainer.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/render/TileServer.kt, app/src/main/java/com/portolan/app/data/render/TileMaker.kt, app/src/main/java/com/portolan/app/AppContainer.kt
   - **Instructions:**
-    1. `TileServer`: `NanoHTTPD("127.0.0.1", 0)` started lazily by `AppContainer`; `baseUrl` = `http://127.0.0.1:<port>`. Route `GET /tiles/<mapId>/<crop>/<z>/<x>/<y>.png`; anything else is 404. Serve on NanoHTTPD's worker threads.
+    1. `class TileServer(...) : NanoHTTPD("127.0.0.1", 0)` (IPv4 loopback only, OS-assigned port, so nothing outside the device can reach it), started lazily by `AppContainer` with `start(SOCKET_READ_TIMEOUT, true)` (daemon threads); `val port get() = listeningPort` is valid only after the start; `baseUrl` = `http://127.0.0.1:<port>`. Override `serve(session)`: route `GET /tiles/<mapId>/<crop>/<z>/<x>/<y>.png`; anything else is 404. Answer with `newFixedLengthResponse(Response.Status.OK, "image/png", ByteArrayInputStream(bytes), bytes.size.toLong())`, 204 when the tile is empty, 404 for an unknown map. NanoHTTPD serves each request on its own worker thread.
     2. `TileMaker.tile(map, crop, z, x, y): ByteArray?`: return the cached file if present; return `null` (server answers 204) when the tile does not touch the footprint; else compute the `TileWarp` grid, choose the pyramid level, and for each output pixel bilinearly interpolate its level pixel from the grid and bilinearly sample the level image (page tiles loaded through an LRU cache of 48 decoded bitmaps, `inPreferredConfig = ARGB_8888`). Pixels outside the page, or outside the neatline when `crop = 1`, are transparent. Encode PNG, write the cache file atomically (temp + rename), return bytes.
     3. One lock per tile key so two requests never make the same tile twice. Deleting a map clears its cache.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
-  - **Done when:** the build passes; **(manual, on device)** checked in PT-5.1.
+  - **Done when:** the build passes; **(manual, on device)** a READY map's tiles load on the map screen once it exists (first request a little slow, repeats instant).
 
 Acceptance criteria for Phase 4:
 
-- A map renders once; afterwards no code path opens `PdfRenderer` for that map except the sheet view (PT-5.5).
+- A map renders once; afterwards no code path opens `PdfRenderer` for that map except the full-sheet view.
 - Tiles outside the map return 204, and cropped tiles are transparent outside the neatline.
 
 ## Phase 5: Map Screen
@@ -391,11 +477,11 @@ Goal: open a map, see it instantly, and see yourself on it.
 
 - [ ] **PT-5.1** Show a map with MapLibre (Commit: TBD)
   - **Repos:** portolan
-  - **Read:** /home/nathan/wingspan/app/src/main/java/com/wingspan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/data/render/TileServer.kt
+  - **Read:** app/src/main/java/com/portolan/app/data/render/TileServer.kt, app/src/main/java/com/portolan/app/domain/tiles/TileMath.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapViewModel.kt, app/src/main/assets/styles/blank.json
   - **Instructions:**
     1. `blank.json`: MapLibre style version 8 with one `background` layer (`#EDE9E0`) and no sources or glyphs.
-    2. `MapController` (the only file that calls MapLibre): `showMaps(list: List<MapLayerSpec>)` where `MapLayerSpec(id, tileUrl, bounds, minZoom, maxZoom)`; each becomes a `RasterSource` (`TileSet("2.2.0", url)`, tile size 256, bounds, min/max zoom) and a `RasterLayer` `map-<id>` below every overlay layer. Overlay sources and layers are installed in one canonical order in `installOverlays()` and their last data is re-applied after a style reload (Wingspan rule).
+    2. `MapController` (the only file that calls MapLibre): `showMaps(list: List<MapLayerSpec>)` where `MapLayerSpec(id, tileUrl, bounds, minZoom, maxZoom)`; each becomes a `RasterSource` (`TileSet("2.2.0", url)`, tile size 256, bounds, min/max zoom) and a `RasterLayer` `map-<id>` below every overlay layer. The style is loaded with `map.setStyle(Style.Builder().fromJson(json)) { style -> installMapLayers(style); installOverlays(style) }`. Overlay sources and layers are installed in one canonical order in `installOverlays()`, and the last data given to each overlay is kept in a field and re-applied there, so a style reload (for example night mode) never loses an overlay. `MapView` is hosted in Compose through `AndroidView`, with its lifecycle forwarded (`onStart`/`onResume`/`onPause`/`onStop`/`onDestroy`) from the activity lifecycle.
     3. `MapScreen` for `map/{id}`: on first show, fit the camera to the map footprint with 24 dp padding; set `lastOpenedMs`. Minimum zoom = `minZoomFor`, maximum = `maxZoomFor`. Top bar: back arrow, map title, overflow menu (placeholders for later steps).
     4. The tile URL is `"$baseUrl/tiles/$id/${if (crop) 1 else 0}/{z}/{x}/{y}.png"`.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
@@ -403,11 +489,11 @@ Goal: open a map, see it instantly, and see yourself on it.
 
 - [ ] **PT-5.2** Show the live position and center-on-me (Commit: TBD)
   - **Repos:** portolan
-  - **Read:** /home/nathan/wingspan/app/src/main/java/com/wingspan/app/data/ (location provider and permission flow), app/src/main/java/com/portolan/app/ui/map/MapController.kt
+  - **Read:** app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/location/LocationRepository.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapViewModel.kt, app/src/main/res/drawable/ic_crosshair.xml
   - **Instructions:**
-    1. `LocationRepository.locations(intervalMs): Flow<Location>` over `FusedLocationProviderClient` (`Priority.PRIORITY_HIGH_ACCURACY`); permission requested from `MapScreen` the first time a map opens, with a one-line rationale.
-    2. Overlay `position`: a circle layer for the accuracy circle (fill blue 15 %, radius in pixels from metres at the current zoom and latitude, as Wingspan does) and a dot (white stroke 2 px, blue `#1A73E8`, radius 7 px). When the fix is older than 10 s, grey the dot.
+    1. `LocationRepository.locations(intervalMs): Flow<Location>` as a `callbackFlow` over `LocationServices.getFusedLocationProviderClient(context)`: `LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMs).setMinUpdateIntervalMillis(intervalMs).build()`, a `LocationCallback` whose `onLocationResult` does `trySend(result.lastLocation)`, `requestLocationUpdates(request, callback, Looper.getMainLooper())`, and `awaitClose { client.removeLocationUpdates(callback) }`. A companion `hasPermission(context)` is true when `ContextCompat.checkSelfPermission` grants `ACCESS_FINE_LOCATION` or `ACCESS_COARSE_LOCATION`. `MapScreen` requests the permission with `rememberLauncherForActivityResult(RequestMultiplePermissions)` the first time a map opens, with a one-line rationale, and collects the flow only while permission is granted and the screen is started.
+    2. Overlay `position`: a circle layer for the accuracy circle (fill blue 15 %; radius in pixels = accuracy metres ÷ (78271.517 × cos(latitude) ÷ 2^zoom), recomputed on every camera move and fix) and a dot (white stroke 2 px, blue `#1A73E8`, radius 7 px). When the fix is older than 10 s, grey the dot.
     3. Center-on-me button (bottom right, `ic_crosshair`): pans to the position and turns on follow mode; any user pan gesture turns follow mode off. Keep the screen on while the map is visible when `keepScreenOn` is set.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** the dot appears within seconds outdoors, the accuracy circle shrinks with a better fix, follow mode tracks while walking and stops after a pan.
@@ -424,17 +510,26 @@ Goal: open a map, see it instantly, and see yourself on it.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** `GeodesyTest` passes; **(manual, on device)** at home with a Wild River map open, the arrow points toward the White Mountains with a plausible distance.
 
-- [ ] **PT-5.4** Add the coordinate and speed readout (Commit: TBD)
+- [ ] **PT-5.4a** Add coordinate formatting (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/settings/Settings.kt
-  - **Edit:** app/src/main/java/com/portolan/app/domain/nav/CoordinateFormat.kt, app/src/main/java/com/portolan/app/domain/nav/Mgrs.kt, app/src/main/java/com/portolan/app/domain/nav/UnitsFormat.kt, app/src/main/java/com/portolan/app/ui/map/Hud.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/test/java/com/portolan/app/domain/nav/CoordinateFormatTest.kt
+  - **Edit:** app/src/main/java/com/portolan/app/domain/nav/CoordinateFormat.kt, app/src/main/java/com/portolan/app/domain/nav/Mgrs.kt, app/src/test/java/com/portolan/app/domain/nav/CoordinateFormatTest.kt
   - **Instructions:**
-    1. `CoordinateFormat.format(ll, format)`: `UTM` → `19T 0320000 4910000` (zone, latitude band, 7-digit easting and northing; via Proj4J `+proj=utm` on WGS 84); `MGRS` → `19T CK 20000 10000` style (own implementation of the 100 km square letters for both sets, AA scheme for WGS 84); `LATLON_DECIMAL` → `44.32096° N 71.25730° W`; `LATLON_DMS` → `44° 19′ 15.4″ N 071° 15′ 26.3″ W`; `DDM` → `44° 19.257′ N 071° 15.438′ W`.
-    2. `UnitsFormat`: distance (imperial: ft below 0.1 mi, else mi with 2 decimals; metric: m below 1 km, else km; marine: NM with 2 decimals, below 0.1 NM in metres), speed (mph, km/h, kn), and bearings `"123°T"`/`"123°M"`.
-    3. `Hud`: a bottom strip with coordinates (profile format), speed (SOG) and course (COG) when moving, and `±accuracy`. Tap the coordinates to cycle land formats (saved to settings); long-press copies to the clipboard.
-    4. Tests (MGRS values computed in the planning pass with the `mgrs` Python package, which wraps GeoTrans): (44.32095854, −71.25730332) formats to UTM `19T` easting 320000 ±1 m and northing 4910000 ±1 m, and to MGRS `19T CK 20000 10000`; (44.0, −71.0) → MGRS `19T CJ 39650 73817` (±1 m in the last digits); (−33.5, 151.25) → MGRS `56H LH 37440 91910` (±1 m) and DDM `33° 30.000′ S 151° 15.000′ E`.
+    1. `CoordinateFormat.format(ll, format)` in `domain/nav` (no `android.*`): `UTM` → `19T 0320000 4910000` (zone, latitude band, 7-digit easting and northing; via Proj4J `+proj=utm` on WGS 84); `MGRS` → `19T CK 20000 10000` style (`Mgrs.kt`: own implementation of the 100 km square letters for both sets, AA scheme for WGS 84); `LATLON_DECIMAL` → `44.32096° N 71.25730° W`; `LATLON_DMS` → `44° 19′ 15.4″ N 071° 15′ 26.3″ W`; `DDM` → `44° 19.257′ N 071° 15.438′ W`.
+    2. Tests (MGRS values computed in the planning pass with the `mgrs` Python package, which wraps GeoTrans): (44.32095854, −71.25730332) formats to UTM `19T` easting 320000 ±1 m and northing 4910000 ±1 m, and to MGRS `19T CK 20000 10000`; (44.0, −71.0) → MGRS `19T CJ 39650 73817` (±1 m in the last digits); (−33.5, 151.25) → MGRS `56H LH 37440 91910` (±1 m) and DDM `33° 30.000′ S 151° 15.000′ E`.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
-  - **Done when:** `CoordinateFormatTest` passes; **(manual, on device)** the HUD shows coordinates that match another GPS app.
+  - **Done when:** `CoordinateFormatTest` passes; no `android.*` imports in `domain/nav`.
+
+- [ ] **PT-5.4b** Add the units formatter and the HUD strip (Commit: TBD)
+  - **Repos:** portolan
+  - **Read:** app/src/main/java/com/portolan/app/data/settings/Settings.kt, app/src/main/java/com/portolan/app/domain/nav/CoordinateFormat.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
+  - **Edit:** app/src/main/java/com/portolan/app/domain/nav/UnitsFormat.kt, app/src/main/java/com/portolan/app/ui/map/Hud.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
+  - **Instructions:**
+    1. `UnitsFormat` in `domain/nav`: distance (imperial: ft below 0.1 mi, else mi with 2 decimals; metric: m below 1 km, else km; marine: NM with 2 decimals, below 0.1 NM in metres), speed (mph, km/h, kn from metres per second), and bearings `"123°T"` / `"123°M"`.
+    2. `Hud`: a bottom strip with coordinates (the profile's format; Marine is always `DDM`), speed (SOG) and course (COG) when moving, and `±accuracy`. Tap the coordinates to cycle the land formats (saved to settings); long-press copies them to the clipboard.
+    3. `MapScreen` shows `Hud` above the bottom edge, fed by the latest fix.
+  - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
+  - **Done when:** the build passes; **(manual, on device)** the HUD shows coordinates that match another GPS app.
 
 - [ ] **PT-5.5** Show the full sheet with its collar (Commit: TBD)
   - **Repos:** portolan
@@ -457,13 +552,13 @@ Goal: Land/Marine, true/magnetic, range and bearing, and the COG vector.
 
 - [ ] **PT-6.1** Add the Land/Marine chip, true/magnetic and the settings screen (Commit: TBD)
   - **Repos:** portolan
-  - **Read:** app/src/main/java/com/portolan/app/data/settings/SettingsRepository.kt, /home/nathan/wingspan/app/src/main/java/com/wingspan/app/data/ (`DeclinationProvider`)
+  - **Read:** app/src/main/java/com/portolan/app/data/settings/SettingsRepository.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/data/storage/FolderScanner.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/DeclinationProvider.kt, app/src/main/java/com/portolan/app/ui/settings/SettingsScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/Hud.kt
   - **Instructions:**
-    1. `DeclinationProvider.declinationDeg(ll, timeMs)` over `GeomagneticField` (Wingspan pattern).
+    1. `interface DeclinationProvider { fun declinationDeg(position: LatLon, timeMs: Long): Double }` and `AndroidDeclination` implementing it with `GeomagneticField(lat.toFloat(), lon.toFloat(), 0f, timeMs).declination.toDouble()`; exposed by `AppContainer`.
     2. A chip on the map (top right): `LAND` / `MARINE`; one tap switches the profile. The first switch to Marine shows the marine safety banner once.
     3. A second chip `°T` / `°M` switches `northReference`.
-    4. `SettingsScreen` (from the overflow menu): land units, land coordinate format, keep screen on, quilting, crop, GPS interval (Phase 8), and an "About" line with the safety text and the app version.
+    4. `SettingsScreen` (from the overflow menu): land units, land coordinate format, keep screen on, quilting, crop, GPS interval (Phase 8), and a "Portolan folder" row showing the folder name with "Change folder…" (runs `OpenDocumentTree`, `takePersistableUriPermission`, stores the new `folderUri`, calls `PortolanFolder.ensureLayout()` then `FolderScanner.scan()`; nothing is moved), and an "About" line with the safety text and the app version.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** switching to Marine changes the HUD to DDM, knots and NM immediately.
 
@@ -500,28 +595,49 @@ Acceptance criteria for Phase 6:
 
 Goal: one-button track recording that survives the screen turning off, GPX export, and GPX overlays.
 
-- [ ] **PT-7.1** Add the track tables and the GPX reader and writer (Commit: TBD)
+- [ ] **PT-7.1a** Add the track and overlay tables (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/db/PortolanDatabase.kt
-  - **Edit:** app/src/main/java/com/portolan/app/data/db/TrackEntity.kt, app/src/main/java/com/portolan/app/data/db/TrackPointEntity.kt, app/src/main/java/com/portolan/app/data/db/OverlayEntity.kt, app/src/main/java/com/portolan/app/data/db/TrackDao.kt, app/src/main/java/com/portolan/app/data/db/PortolanDatabase.kt, app/src/main/java/com/portolan/app/domain/gpx/Gpx.kt, app/src/test/java/com/portolan/app/domain/gpx/GpxTest.kt
+  - **Edit:** app/src/main/java/com/portolan/app/data/db/TrackEntity.kt, app/src/main/java/com/portolan/app/data/db/TrackPointEntity.kt, app/src/main/java/com/portolan/app/data/db/OverlayEntity.kt, app/src/main/java/com/portolan/app/data/db/TrackDao.kt, app/src/main/java/com/portolan/app/data/db/PortolanDatabase.kt
   - **Instructions:**
-    1. Tables `tracks` (`id`, `name`, `startedMs`, `endedMs?`, `distanceM`, `documentUri?`), `track_points` (`trackId`, `seq`, `lat`, `lon`, `ele?`, `timeMs`, `accuracyM`), `overlays` (`id`, `name`, `geojson`, `importedMs`, `documentUri`). Bump the database to version 2 with a migration that only creates the new tables (no device has data worth losing yet, but write the migration anyway so the habit is set).
-    2. `Gpx.write(name, points): String` — GPX 1.1 with `creator="Portolan"`, one `trk`/`trkseg`, `ele` when present, ISO-8601 UTC `time`. `Gpx.read(text): GpxData(tracks: List<List<LatLon>>, waypoints: List<Pair<String, LatLon>>)` with a pull parser (`javax.xml.stream` is not on Android; use `org.xmlpull.v1` on device and a tiny hand-written tag scanner in `domain` so the test runs on the JVM).
+    1. Tables `tracks` (`id`, `name`, `startedMs`, `endedMs?`, `distanceM`, `documentUri?`), `track_points` (`trackId`, `seq`, `lat`, `lon`, `ele?`, `timeMs`, `accuracyM`; primary key `(trackId, seq)`), `overlays` (`id`, `name`, `geojson`, `importedMs`, `documentUri`).
+    2. `TrackDao`: tracks (`observeTracks()`, `getTrack(id)`, `insertTrack`, `updateTrack`, `deleteTrack` which also deletes its points), points (`insertPoints`, `getPoints(trackId)`), overlays (`observeOverlays()`, `insertOverlay`, `deleteOverlay`).
+    3. Bump `PortolanDatabase` to version 2, add the three entities, expose `trackDao()`, and add a `Migration(1, 2)` that only creates the new tables (no device has data worth losing yet, but write the migration anyway so the habit is set).
+  - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
+  - **Done when:** the build passes, KSP generates `TrackDao`, and the migration compiles.
+
+- [ ] **PT-7.1b** Add the GPX reader and writer (Commit: TBD)
+  - **Repos:** portolan
+  - **Read:** app/src/main/java/com/portolan/app/domain/geo/LatLon.kt
+  - **Edit:** app/src/main/java/com/portolan/app/domain/gpx/Gpx.kt, app/src/test/java/com/portolan/app/domain/gpx/GpxTest.kt
+  - **Instructions:**
+    1. `Gpx.write(name, points): String` — GPX 1.1 with `creator="Portolan"`, one `trk`/`trkseg`, `ele` when present, ISO-8601 UTC `time`. `GpxPoint(lat, lon, ele?, timeMs)`.
+    2. `Gpx.read(text): GpxData(tracks: List<List<LatLon>>, waypoints: List<Pair<String, LatLon>>)`. Use a tiny hand-written tag scanner in `domain` (`javax.xml.stream` is not on Android and `org.xmlpull` is not available in plain JVM unit tests), so the code has no `android.*` imports and the test runs on the JVM.
     3. Tests: write then read round-trips 3 points; a GPX with a `wpt` and two `trkseg` reads both.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
-  - **Done when:** `GpxTest` passes and the migration compiles.
+  - **Done when:** `GpxTest` passes; no `android.*` imports in `domain/gpx`.
 
-- [ ] **PT-7.2** Record tracks in a foreground service (Commit: TBD)
+- [ ] **PT-7.2a** Record tracks in a foreground service (Commit: TBD)
   - **Repos:** portolan
-  - **Read:** app/src/main/java/com/portolan/app/data/location/LocationRepository.kt, app/src/main/java/com/portolan/app/data/db/TrackDao.kt
-  - **Edit:** app/src/main/java/com/portolan/app/data/track/TrackingService.kt, app/src/main/java/com/portolan/app/data/track/TrackRecorder.kt, app/src/main/AndroidManifest.xml, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/res/drawable/ic_record.xml
+  - **Read:** app/src/main/java/com/portolan/app/data/location/LocationRepository.kt, app/src/main/java/com/portolan/app/data/db/TrackDao.kt, app/src/main/java/com/portolan/app/domain/gpx/Gpx.kt, app/src/main/java/com/portolan/app/data/storage/PortolanFolder.kt
+  - **Edit:** app/src/main/java/com/portolan/app/data/track/TrackingService.kt, app/src/main/java/com/portolan/app/data/track/TrackRecorder.kt, app/src/main/AndroidManifest.xml
   - **Instructions:**
-    1. `TrackingService`: `foregroundServiceType="location"`, started with `startForegroundService`; ongoing notification "Recording track · 2.4 mi" with a Stop action; requests notification permission on Android 13+ before starting.
-    2. `TrackRecorder`: keep a fix when accuracy < 50 m and it is ≥ 5 m from the last kept point or ≥ 30 s after it; update `distanceM`; name defaults to `Track YYYY-MM-DD HH:mm`.
+    1. `TrackingService`: declared in the manifest with `android:foregroundServiceType="location"`, started with `startForegroundService`; ongoing notification "Recording track · 2.4 mi" with a Stop action; the caller requests the notification permission on Android 13+ before starting.
+    2. `TrackRecorder`: keep a fix when its accuracy is under 50 m and it is at least 5 m from the last kept point or at least 30 s after it; write kept points to `track_points` and update `distanceM`; the name defaults to `Track YYYY-MM-DD HH:mm`.
     3. On Stop, write the track to `Tracks/<name>.gpx` in the Portolan folder with `Gpx.write` and store its document URI on the track row; while recording, rewrite that file every 5 minutes.
-    4. A round record button on the map (bottom left, `ic_record`, red when recording); the current track is drawn as an orange line (`#F57C00`, 4 px).
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
-  - **Done when:** the build passes; **(manual, on device)** a 20-minute walk with the screen off records a continuous track; Stop from the notification ends it.
+  - **Done when:** the build passes; **(manual, on device)** a 20-minute walk with the screen off records a continuous track; Stop from the notification ends it and the GPX appears in `Portolan/Tracks`.
+
+- [ ] **PT-7.2b** Add the record button and the live track line (Commit: TBD)
+  - **Repos:** portolan
+  - **Read:** app/src/main/java/com/portolan/app/data/track/TrackRecorder.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
+  - **Edit:** app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/res/drawable/ic_record.xml
+  - **Instructions:**
+    1. `ic_record.xml`: a filled-circle vector drawable drawn with plain `<path>` data.
+    2. A round record button on the map (bottom left, `ic_record`, red while recording) that starts and stops `TrackingService` (asking for the notification permission first on Android 13+).
+    3. The current track is drawn as an orange line (`#F57C00`, 4 px) through a `track` overlay in `MapController`, updated as points are kept and re-applied after a style reload.
+  - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
+  - **Done when:** the build passes; **(manual, on device)** the line grows while walking and the button shows the recording state.
 
 - [ ] **PT-7.3** Add the track list, export and GPX overlays (Commit: TBD)
   - **Repos:** portolan
@@ -591,11 +707,11 @@ Goal: a README, the safety screen, lint clean, and a device checklist.
 
 - [ ] **PT-9.1** Add the first-launch safety screen and the README (Commit: TBD)
   - **Repos:** portolan
-  - **Read:** this roadmap's *Safety* row, /home/nathan/wingspan/README.md (structure)
+  - **Read:** this roadmap's *Safety* row, README.md
   - **Edit:** app/src/main/java/com/portolan/app/ui/SafetyScreen.kt, app/src/main/java/com/portolan/app/ui/AppNav.kt, README.md
   - **Instructions:**
     1. `SafetyScreen` before the map list until `safetyAccepted`.
-    2. `README.md` in Wingspan's structure: Overview, Features, Your files (the Portolan folder, what lives in it, and how to restore after a reinstall), Supported maps (ISO 32000 and OGC/TerraGo GeoPDF; QGIS "Create Geospatial PDF"; USGS US Topo; NOAA Custom Chart; what isn't supported and why — encrypted PDFs, OCG layer toggles), Building, Acceptance Checklist (the **(manual, on device)** items from every phase, consolidated), Safety disclaimer, Licence (GPL-3.0, Proj4J Apache-2.0, EPSG data licence).
+    2. `README.md` with these sections in order: Overview, Features, Your files (the Portolan folder, what lives in it, and how to restore after a reinstall), Supported maps (ISO 32000 and OGC/TerraGo GeoPDF; QGIS "Create Geospatial PDF"; USGS US Topo; NOAA Custom Chart; what isn't supported and why — encrypted PDFs, OCG layer toggles), Building, Acceptance Checklist (the **(manual, on device)** items from every phase, consolidated), Safety disclaimer, Licence (GPL-3.0, Proj4J Apache-2.0, EPSG data licence).
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; README links resolve.
 
@@ -623,5 +739,5 @@ Acceptance criteria for Phase 9:
 - The tile cache can grow; a later step may add a size cap (LRU by file time). Deleting a map deletes everything under `filesDir/maps/<id>/` and, if the user agrees, its PDF.
 - Enum `name` values in `Settings` are the stored format; do not rename them.
 - The live map never uses a MapLibre `SymbolLayer` (no glyph source).
-- Pinned versions: do not bump AGP, Compose, core-ktx, lifecycle or navigation past the Wingspan pins without moving to AGP 9 and `compileSdk 37` deliberately.
+- Pinned versions: do not bump AGP, Compose, core-ktx, lifecycle or navigation past the pinned versions in the design table without moving to AGP 9 and `compileSdk 37` deliberately.
 - Deferred: OCG layer toggles, online basemaps, routes, AIS, tide data, iOS.
