@@ -704,7 +704,7 @@ Acceptance criteria for Phase 7:
 
 Goal: night mode, touch lock, GPS interval, and quilting of adjacent sheets.
 
-- [x] **PT-8.1** Add night mode (Commit: TBD)
+- [x] **PT-8.1** Add night mode (Commit: 7921823)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/ui/theme/Theme.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/theme/Theme.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/MainActivity.kt
