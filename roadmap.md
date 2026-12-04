@@ -286,7 +286,7 @@ Goal: pure-Kotlin code that turns a GeoPDF page into control points, a neatline 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `Iso32000ReaderTest` passes.
 
-- [ ] **PT-2.4** Read OGC/TerraGo `LGIDict` georeferencing (Commit: TBD)
+- [x] **PT-2.4** Read OGC/TerraGo `LGIDict` georeferencing (Commit: 51767a4)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/geo/Iso32000Reader.kt, app/src/main/java/com/portolan/app/domain/geo/CrsResolver.kt, app/src/main/java/com/portolan/app/domain/geo/GeoReference.kt, app/src/main/java/com/portolan/app/domain/geo/Homography.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/geo/LgiDictReader.kt, app/src/test/java/com/portolan/app/domain/geo/LgiDictReaderTest.kt
