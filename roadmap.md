@@ -454,7 +454,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes and the dependency resolves from `dl.google.com`.
 
-- [x] **PT-3.5d** Add "Scan a QR code" to the Add menu (Commit: TBD)
+- [x] **PT-3.5d** Add "Scan a QR code" to the Add menu (Commit: 0cd9994)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/importer/QrScanner.kt, app/src/main/java/com/portolan/app/domain/importer/QrPayload.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt
