@@ -165,4 +165,39 @@ class CrsResolverTest {
         val wkt = NO_AUTHORITY_UTM19_WKT.replace("Transverse_Mercator", "Hotine_Oblique_Mercator")
         assertThrows(UnsupportedProjectionException::class.java) { CrsResolver.fromWkt(wkt) }
     }
+
+    @Test
+    fun fromWgs84RoundTripsEpsg26919() {
+        val crs = CrsResolver.fromEpsg(26919)
+        val (x, y) = crs.fromWgs84(crs.toWgs84(320000.0, 4910000.0))
+        assertEquals(320000.0, x, 1e-3)
+        assertEquals(4910000.0, y, 1e-3)
+    }
+
+    @Test
+    fun projectOnEpsg26919() {
+        val (x, y) = CrsResolver.fromEpsg(26919).project(-71.25730332, 44.32095854)
+        assertEquals(320000.0, x, 0.01)
+        assertEquals(4910000.0, y, 0.01)
+    }
+
+    @Test
+    fun projectIsIdentityForGeographic() {
+        assertEquals(-71.0 to 44.0, CrsResolver.fromEpsg(4326).project(-71.0, 44.0))
+    }
+
+    @Test
+    fun fromProjRecreatesEpsg26919AndNad27() {
+        for (code in listOf(26919, 26719)) {
+            val crs = CrsResolver.fromEpsg(code)
+            val copy = CrsResolver.fromProj(crs.name, crs.projString, crs.datumApproximate)
+            assertEquals(crs.datumApproximate, copy.datumApproximate)
+            assertEquals(crs.isGeographic, copy.isGeographic)
+            val a = crs.toWgs84(320000.0, 4910000.0)
+            val b = copy.toWgs84(320000.0, 4910000.0)
+            assertEquals(a.lat, b.lat, 1e-9)
+            assertEquals(a.lon, b.lon, 1e-9)
+        }
+        assertTrue(CrsResolver.fromEpsg(26719).projString.contains(CrsResolver.NAD27_PARAMS))
+    }
 }

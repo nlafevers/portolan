@@ -16,18 +16,22 @@ class UnsupportedProjectionException(val projectionName: String) :
     Exception("unsupported projection: $projectionName")
 
 /**
- * A resolved coordinate system.
+ * A resolved coordinate system. All methods are thread-safe.
  *
+ * @property projString the Proj4J parameter string that recreates [crs] (see [CrsResolver.fromProj]).
  * @property isGeographic true when coordinates are lon/lat in degrees.
  * @property datumApproximate true when the datum shift is an approximation (NAD27 mean shift).
  */
 class ResolvedCrs(
     val name: String,
     val crs: CoordinateReferenceSystem,
+    val projString: String,
     val isGeographic: Boolean,
     val datumApproximate: Boolean,
 ) {
-    private val transform by lazy { BasicCoordinateTransform(crs, CrsResolver.wgs84) }
+    private val toWgs84Transform by lazy { BasicCoordinateTransform(crs, CrsResolver.wgs84) }
+    private val fromWgs84Transform by lazy { BasicCoordinateTransform(CrsResolver.wgs84, crs) }
+    private val projectTransform by lazy { BasicCoordinateTransform(crs.createGeographic(), crs) }
     private val src = ProjCoordinate()
     private val dst = ProjCoordinate()
 
@@ -36,11 +40,33 @@ class ResolvedCrs(
     fun toWgs84(x: Double, y: Double): LatLon {
         src.x = x
         src.y = y
-        transform.transform(src, dst)
+        toWgs84Transform.transform(src, dst)
         return LatLon(dst.y, dst.x)
     }
 
-    override fun toString(): String = "ResolvedCrs($name, ${crs.parameterString}, approx=$datumApproximate)"
+    /** Converts a WGS 84 position to (x, y) in this CRS; the inverse of [toWgs84]. */
+    @Synchronized
+    fun fromWgs84(ll: LatLon): Pair<Double, Double> {
+        src.x = ll.lon
+        src.y = ll.lat
+        fromWgs84Transform.transform(src, dst)
+        return dst.x to dst.y
+    }
+
+    /**
+     * Projects ([lon], [lat]) given on this CRS's own geographic datum to (x, y) in this CRS
+     * (no datum shift). Identity for geographic CRSs.
+     */
+    @Synchronized
+    fun project(lon: Double, lat: Double): Pair<Double, Double> {
+        if (isGeographic) return lon to lat
+        src.x = lon
+        src.y = lat
+        projectTransform.transform(src, dst)
+        return dst.x to dst.y
+    }
+
+    override fun toString(): String = "ResolvedCrs($name, $projString, approx=$datumApproximate)"
 }
 
 /** Resolves EPSG codes, WKT1 strings and LGIDict `/Projection` dictionaries to [ResolvedCrs]. */
@@ -71,10 +97,18 @@ object CrsResolver {
         val params = crs.parameters.map { it.removePrefix("+") }.filter { it.isNotBlank() && it != "<>" }
         val isNad27 = isNad27Code(code) || params.any { it.equals("datum=NAD27", ignoreCase = true) }
         val isGeographic = crs.isGeographic == true
-        if (!isNad27) return ResolvedCrs(name, crs, isGeographic, datumApproximate = false)
+        if (!isNad27) {
+            return ResolvedCrs(name, crs, params.joinToString(" ") { "+$it" }, isGeographic, datumApproximate = false)
+        }
         val kept = params.filter { it.substringBefore('=') !in DATUM_KEYS }
         val rebuilt = kept.joinToString(" ") { "+$it" } + " " + NAD27_PARAMS
-        return ResolvedCrs(name, create(name, rebuilt), isGeographic, datumApproximate = true)
+        return ResolvedCrs(name, create(name, rebuilt), rebuilt, isGeographic, datumApproximate = true)
+    }
+
+    /** Recreates a CRS from a [ResolvedCrs.projString] (e.g. one stored in a [GeoReference]). */
+    fun fromProj(name: String, projString: String, datumApproximate: Boolean): ResolvedCrs {
+        val crs = create(name, projString)
+        return ResolvedCrs(name, crs, projString, crs.isGeographic == true, datumApproximate)
     }
 
     fun fromWkt(wkt: String): ResolvedCrs {
@@ -89,7 +123,7 @@ object CrsResolver {
         val parts = WktToProj.translate(wkt)
         val isNad27 = parts.datumName.contains("1927")
         val proj = if (isNad27) "${parts.projection} $NAD27_PARAMS" else parts.proj
-        return ResolvedCrs(parts.name, create(parts.name, proj), parts.isGeographic, datumApproximate = isNad27)
+        return ResolvedCrs(parts.name, create(parts.name, proj), proj, parts.isGeographic, datumApproximate = isNad27)
     }
 
     /** Resolves an LGIDict `/Projection` dictionary: its `/WKT` when present, else its codes. */
@@ -126,11 +160,12 @@ object CrsResolver {
                 val south = text(dict["Hemisphere"])?.trim()?.uppercase()?.startsWith("S") == true
                 val name = "UTM zone $zone${if (south) "S" else "N"} ($datumLabel)"
                 val proj = "+proj=utm +zone=$zone${if (south) " +south" else ""} +units=m $datumParams"
-                ResolvedCrs(name, create(name, proj), isGeographic = false, datumApproximate = approximate)
+                ResolvedCrs(name, create(name, proj), proj, isGeographic = false, datumApproximate = approximate)
             }
             "GEODETIC", "GEOGRAPHIC" -> {
                 val name = "Geographic ($datumLabel)"
-                ResolvedCrs(name, create(name, "+proj=longlat $datumParams"), isGeographic = true, datumApproximate = approximate)
+                val proj = "+proj=longlat $datumParams"
+                ResolvedCrs(name, create(name, proj), proj, isGeographic = true, datumApproximate = approximate)
             }
             else -> throw UnsupportedProjectionException(type)
         }

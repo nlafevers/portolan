@@ -51,6 +51,51 @@ class Homography(h: DoubleArray) {
         val IDENTITY = Homography(doubleArrayOf(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0))
 
         /**
+         * The affine transform in the PDF CTM convention: X = a·x + c·y + e, Y = b·x + d·y + f.
+         */
+        fun affine(a: Double, b: Double, c: Double, d: Double, e: Double, f: Double): Homography =
+            Homography(doubleArrayOf(a, c, e, b, d, f, 0.0, 0.0, 1.0))
+
+        /**
+         * Fits the affine transform mapping [src] onto [dst], least squares over all point pairs.
+         * Throws [IllegalArgumentException] for fewer than 3 points or a collinear configuration.
+         */
+        fun fitAffine(src: List<Pair<Double, Double>>, dst: List<Pair<Double, Double>>): Homography {
+            require(src.size == dst.size) { "src and dst sizes differ: ${src.size} vs ${dst.size}" }
+            require(src.size >= 3) { "Need at least 3 point pairs, got ${src.size}" }
+            require((src + dst).all { it.first.isFinite() && it.second.isFinite() }) {
+                "Points must be finite"
+            }
+            val n = src.size
+            val cx = src.sumOf { it.first } / n
+            val cy = src.sumOf { it.second } / n
+            val cu = dst.sumOf { it.first } / n
+            val cv = dst.sumOf { it.second } / n
+            // Normal equations on centred coordinates: [sxx sxy; sxy syy] · [p; q] = [sxu; syu].
+            var sxx = 0.0; var sxy = 0.0; var syy = 0.0
+            var sxu = 0.0; var syu = 0.0; var sxv = 0.0; var syv = 0.0
+            for (k in 0 until n) {
+                val x = src[k].first - cx
+                val y = src[k].second - cy
+                val u = dst[k].first - cu
+                val v = dst[k].second - cv
+                sxx += x * x; sxy += x * y; syy += y * y
+                sxu += x * u; syu += y * u; sxv += x * v; syv += y * v
+            }
+            val det = sxx * syy - sxy * sxy
+            if (!(sxx > 0.0 && syy > 0.0) || !(det > 1e-12 * sxx * syy) || !det.isFinite()) {
+                throw IllegalArgumentException("Degenerate point configuration (collinear points)")
+            }
+            val a = (syy * sxu - sxy * syu) / det
+            val c = (sxx * syu - sxy * sxu) / det
+            val b = (syy * sxv - sxy * syv) / det
+            val d = (sxx * syv - sxy * sxv) / det
+            val e = cu - a * cx - c * cy
+            val f = cv - b * cx - d * cy
+            return affine(a, b, c, d, e, f)
+        }
+
+        /**
          * Fits the homography mapping [src] onto [dst] by the direct linear transform with
          * Hartley normalisation, least squares over all point pairs (h[8] fixed to 1).
          * Throws [IllegalArgumentException] for fewer than 4 points or a degenerate configuration.

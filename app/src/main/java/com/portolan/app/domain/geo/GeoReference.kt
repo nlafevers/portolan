@@ -2,49 +2,59 @@ package com.portolan.app.domain.geo
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlin.math.asin
 import kotlin.math.cos
-import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** How the georeferencing was encoded in the source PDF. */
 @Serializable
 enum class Encoding { ISO32000, OGC_BP }
 
 /**
- * Georeferencing of one PDF page: control points pairing page positions with WGS 84
- * positions, the neatline (map frame) in page space, and the derived page ↔ ground transforms.
- * Ground transforms go through Web Mercator metres, fitted as a homography.
+ * Georeferencing of one PDF page. Page ↔ ground goes through the map's own CRS: the projective
+ * transform [pageToCrs] maps page user space to CRS coordinates (metres when projected; x = lon,
+ * y = lat in degrees when geographic), then Proj4J (the CRS recreated from [crsProj]) maps those
+ * to WGS 84.
+ *
+ * @property controlPoints page positions paired with WGS 84 positions, for display and tests;
+ *   they do not drive the transform.
+ * @property neatline the map frame in page space.
+ * @property pageToCrs 9 values, row-major 3 × 3 homography page → CRS coordinates.
  */
 @Serializable
 data class GeoReference(
     val controlPoints: List<Pair<PagePoint, LatLon>>,
     val neatline: List<PagePoint>,
     val crsName: String,
+    val crsProj: String,
+    val pageToCrs: List<Double>,
     val encoding: Encoding,
     val datumApproximate: Boolean,
 ) {
-    /** Page user space → Web Mercator metres. */
     @Transient
-    val pageToMeters: Homography by lazy {
-        Homography.fit(
-            controlPoints.map { (p, _) -> p.x to p.y },
-            controlPoints.map { (_, ll) -> WebMercator.toMeters(ll) },
-        )
-    }
+    private val homography: Homography by lazy { Homography(pageToCrs.toDoubleArray()) }
 
-    /** Web Mercator metres → page user space. */
     @Transient
-    val metersToPage: Homography by lazy { pageToMeters.inverse() }
+    private val inverseHomography: Homography by lazy { homography.inverse() }
+
+    @Transient
+    private val crs: ResolvedCrs by lazy { CrsResolver.fromProj(crsName, crsProj, datumApproximate) }
 
     fun pageToLatLon(p: PagePoint): LatLon {
-        val (mx, my) = pageToMeters.apply(p.x, p.y)
-        return WebMercator.toLatLon(mx, my)
+        val (x, y) = homography.apply(p.x, p.y)
+        return crs.toWgs84(x, y)
     }
 
     fun latLonToPage(ll: LatLon): PagePoint {
-        val (mx, my) = WebMercator.toMeters(ll)
-        val (x, y) = metersToPage.apply(mx, my)
-        return PagePoint(x, y)
+        val (x, y) = crs.fromWgs84(ll)
+        val (px, py) = inverseHomography.apply(x, y)
+        return PagePoint(px, py)
     }
+
+    /** Web Mercator metres → page user space. */
+    fun metersToPage(mx: Double, my: Double): PagePoint = latLonToPage(WebMercator.toLatLon(mx, my))
 
     /** The neatline corners mapped to WGS 84. */
     fun footprint(): List<LatLon> = neatline.map { pageToLatLon(it) }
@@ -70,18 +80,85 @@ data class GeoReference(
     }
 
     /**
-     * Mean ground metres per PDF point at the neatline centre (vertex centroid; control-point
-     * centroid if there is no neatline). Web Mercator scale distortion is removed with cos(lat).
+     * Mean ground metres (haversine) of a 1-point step in x and in y at the neatline centre
+     * (vertex centroid; control-point centroid if there is no neatline).
      */
     fun metersPerPagePoint(): Double {
         val pts = neatline.ifEmpty { controlPoints.map { it.first } }
         val cx = pts.sumOf { it.x } / pts.size
         val cy = pts.sumOf { it.y } / pts.size
-        val (x0, y0) = pageToMeters.apply(cx, cy)
-        val (x1, y1) = pageToMeters.apply(cx + 1.0, cy)
-        val (x2, y2) = pageToMeters.apply(cx, cy + 1.0)
-        val mercator = (hypot(x1 - x0, y1 - y0) + hypot(x2 - x0, y2 - y0)) / 2
-        val lat = WebMercator.toLatLon(x0, y0).lat
-        return mercator * cos(Math.toRadians(lat))
+        val c = pageToLatLon(PagePoint(cx, cy))
+        val dx = haversine(c, pageToLatLon(PagePoint(cx + 1.0, cy)))
+        val dy = haversine(c, pageToLatLon(PagePoint(cx, cy + 1.0)))
+        return (dx + dy) / 2
+    }
+
+    companion object {
+        private const val EARTH_RADIUS = 6_371_008.8
+
+        /**
+         * Builds a georeference from page points paired with CRS coordinates: a homography for
+         * 4 or more points, an affine transform for exactly 3. Control points are the page
+         * points paired with their CRS points in WGS 84.
+         */
+        fun fromCrsPoints(
+            page: List<PagePoint>,
+            crsPoints: List<Pair<Double, Double>>,
+            crs: ResolvedCrs,
+            neatline: List<PagePoint>,
+            encoding: Encoding,
+        ): GeoReference {
+            require(page.size == crsPoints.size) { "page and crsPoints sizes differ: ${page.size} vs ${crsPoints.size}" }
+            val src = page.map { it.x to it.y }
+            val h = when {
+                page.size >= 4 -> Homography.fit(src, crsPoints)
+                page.size == 3 -> Homography.fitAffine(src, crsPoints)
+                else -> throw IllegalArgumentException("Need at least 3 control points, got ${page.size}")
+            }
+            return GeoReference(
+                controlPoints = page.zip(crsPoints.map { (x, y) -> crs.toWgs84(x, y) }),
+                neatline = neatline,
+                crsName = crs.name,
+                crsProj = crs.projString,
+                pageToCrs = h.h.toList(),
+                encoding = encoding,
+                datumApproximate = crs.datumApproximate,
+            )
+        }
+
+        /**
+         * Builds a georeference from a known page → CRS transform (e.g. an LGIDict `/CTM`).
+         * Control points are the neatline vertices plus the neatline centroid.
+         */
+        fun fromTransform(
+            pageToCrs: Homography,
+            crs: ResolvedCrs,
+            neatline: List<PagePoint>,
+            encoding: Encoding,
+        ): GeoReference {
+            val base = GeoReference(
+                controlPoints = emptyList(),
+                neatline = neatline,
+                crsName = crs.name,
+                crsProj = crs.projString,
+                pageToCrs = pageToCrs.h.toList(),
+                encoding = encoding,
+                datumApproximate = crs.datumApproximate,
+            )
+            val pts = if (neatline.isEmpty()) {
+                emptyList()
+            } else {
+                neatline + PagePoint(neatline.sumOf { it.x } / neatline.size, neatline.sumOf { it.y } / neatline.size)
+            }
+            return base.copy(controlPoints = pts.map { it to base.pageToLatLon(it) })
+        }
+
+        internal fun haversine(a: LatLon, b: LatLon): Double {
+            val dLat = Math.toRadians(b.lat - a.lat)
+            val dLon = Math.toRadians(b.lon - a.lon)
+            val s = sin(dLat / 2) * sin(dLat / 2) +
+                cos(Math.toRadians(a.lat)) * cos(Math.toRadians(b.lat)) * sin(dLon / 2) * sin(dLon / 2)
+            return 2 * EARTH_RADIUS * asin(min(1.0, sqrt(s)))
+        }
     }
 }
