@@ -1,5 +1,6 @@
 package com.portolan.app.ui.map
 
+import android.location.Location
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -11,14 +12,20 @@ import com.portolan.app.PortolanApplication
 import com.portolan.app.data.MapRepository
 import com.portolan.app.data.db.MapEntity
 import com.portolan.app.data.db.RenderState
+import com.portolan.app.data.location.LocationRepository
 import com.portolan.app.data.settings.SettingsRepository
 import com.portolan.app.domain.geo.GeoReference
 import com.portolan.app.domain.tiles.TileMath
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -50,6 +57,7 @@ class MapViewModel(
     val mapId: String,
     private val mapRepository: MapRepository,
     settingsRepository: SettingsRepository,
+    private val locationRepository: LocationRepository,
     /** The tile server's base URL (`http://127.0.0.1:<port>`); starts the server. Called off the main thread. */
     private val tileBaseUrl: () -> String,
 ) : ViewModel() {
@@ -59,6 +67,41 @@ class MapViewModel(
 
     /** The camera when the map view was last taken down, or null before the first fit. */
     var camera: CameraState? = null
+
+    /** True once this visit has asked for the location permission, so it asks only once. */
+    var permissionAsked = false
+
+    private val _fix = MutableStateFlow<Location?>(null)
+
+    /** The latest position fix, or null before the first. */
+    val fix: StateFlow<Location?> = _fix.asStateFlow()
+
+    private val _follow = MutableStateFlow(false)
+
+    /** True while the camera follows the position; any user pan turns it off. */
+    val follow: StateFlow<Boolean> = _follow.asStateFlow()
+
+    fun setFollow(on: Boolean) {
+        _follow.value = on
+    }
+
+    /** Whether the screen stays on while the map is visible (setting). */
+    val keepScreenOn: StateFlow<Boolean> = settingsRepository.settings.map { it.keepScreenOn }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    private val gpsIntervalMs: Flow<Long> = settingsRepository.settings
+        .map { it.gpsIntervalS.coerceAtLeast(1) * 1_000L }
+        .distinctUntilChanged()
+
+    /**
+     * Position fixes at the settings' GPS interval, also kept in [fix]. Collect only while the
+     * location permission is granted and the screen is started.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun trackPosition(): Flow<Location> = gpsIntervalMs
+        .flatMapLatest { locationRepository.locations(it) }
+        .onEach { _fix.value = it }
 
     val state: StateFlow<MapUiState> = combine(
         mapRepository.maps.map { list -> list.firstOrNull { it.id == mapId } }.distinctUntilChanged(),
@@ -136,6 +179,7 @@ class MapViewModel(
                     mapId = checkNotNull(handle.get<String>("id")) { "map/{id} needs an id" },
                     mapRepository = container.mapRepository,
                     settingsRepository = container.settingsRepository,
+                    locationRepository = LocationRepository(app),
                     tileBaseUrl = { container.tileServer.baseUrl },
                 )
             }

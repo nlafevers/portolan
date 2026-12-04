@@ -9,16 +9,34 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
+import org.maplibre.android.gestures.MoveGestureDetector
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.PropertyFactory.circleColor
+import org.maplibre.android.style.layers.PropertyFactory.circleOpacity
+import org.maplibre.android.style.layers.PropertyFactory.circleRadius
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
 import org.maplibre.android.style.layers.RasterLayer
+import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.Point
+import kotlin.math.cos
+import kotlin.math.pow
 
 /** A box in WGS 84 degrees. */
 data class GeoBounds(val west: Double, val south: Double, val east: Double, val north: Double)
 
 /** A camera position: centre, zoom and bearing (degrees clockwise from north). */
 data class CameraState(val lat: Double, val lon: Double, val zoom: Double, val bearing: Double)
+
+/**
+ * The live position to draw: centre, horizontal accuracy in metres, and whether the fix is
+ * [stale] (too old to trust, drawn grey).
+ */
+data class PositionMark(val lat: Double, val lon: Double, val accuracyM: Float, val stale: Boolean)
 
 /**
  * One map raster to show: XYZ tiles at [tileUrl] (with `{z}/{x}/{y}` placeholders, 256 px),
@@ -51,6 +69,10 @@ class MapController(context: Context) {
     private var zoomRange: Pair<Double, Double>? = null
     private var pendingFit: Pair<GeoBounds, Int>? = null
     private var pendingCamera: CameraState? = null
+    private var position: PositionMark? = null
+
+    /** Called when the user starts panning the map with a gesture (not on programmatic moves). */
+    var onUserPan: (() -> Unit)? = null
 
     init {
         MapLibre.getInstance(context.applicationContext)
@@ -62,6 +84,14 @@ class MapController(context: Context) {
             m.uiSettings.isRotateGesturesEnabled = true
             m.uiSettings.isAttributionEnabled = false
             m.uiSettings.isLogoEnabled = false
+            m.addOnCameraMoveListener { updateAccuracyRadius() }
+            m.addOnMoveListener(object : MapLibreMap.OnMoveListener {
+                override fun onMoveBegin(detector: MoveGestureDetector) {
+                    onUserPan?.invoke()
+                }
+                override fun onMove(detector: MoveGestureDetector) = Unit
+                override fun onMoveEnd(detector: MoveGestureDetector) = Unit
+            })
             zoomRange?.let { applyZoomRange(m, it) }
             applyCamera(m)
             loadStyle(m)
@@ -101,6 +131,19 @@ class MapController(context: Context) {
         map?.let { applyCamera(it) }
     }
 
+    /** Shows [mark] as the position dot and accuracy circle, or hides them when null. */
+    fun showPosition(mark: PositionMark?) {
+        position = mark
+        style?.let { updatePosition(it) }
+    }
+
+    /** Pans the camera to ([lat], [lon]) with a short animation, keeping zoom and bearing. */
+    fun panTo(lat: Double, lon: Double) {
+        val m = map ?: return
+        pendingFit = null
+        m.easeCamera(CameraUpdateFactory.newLatLng(LatLng(lat, lon)), PAN_MS)
+    }
+
     private fun applyCamera(m: MapLibreMap) {
         val c = pendingCamera ?: return
         pendingCamera = null
@@ -118,6 +161,7 @@ class MapController(context: Context) {
     fun onStop() = mapView.onStop()
     fun onLowMemory() = mapView.onLowMemory()
     fun onDestroy() {
+        onUserPan = null
         style = null
         map = null
         mapView.onDestroy()
@@ -163,11 +207,56 @@ class MapController(context: Context) {
 
     /**
      * Installs every overlay's sources and layers in the canonical order ([OVERLAY_LAYERS]), each
-     * from the last data it was given, so a style reload never loses an overlay. There are no
-     * overlays yet; later steps add them here.
+     * from the last data it was given, so a style reload never loses an overlay.
      */
-    @Suppress("UNUSED_PARAMETER")
-    private fun installOverlays(style: Style) = Unit
+    private fun installOverlays(style: Style) {
+        // Position: accuracy circle under the dot. Circle layers only, never a SymbolLayer.
+        style.addSource(GeoJsonSource(POSITION_SRC, FeatureCollection.fromFeatures(emptyList())))
+        style.addLayer(
+            CircleLayer(POSITION_ACCURACY, POSITION_SRC).withProperties(
+                circleColor(POSITION_BLUE),
+                circleOpacity(ACCURACY_OPACITY),
+                circleRadius(0f),
+            ),
+        )
+        style.addLayer(
+            CircleLayer(POSITION_DOT, POSITION_SRC).withProperties(
+                circleColor(POSITION_BLUE),
+                circleRadius(DOT_RADIUS),
+                circleStrokeColor(DOT_STROKE),
+                circleStrokeWidth(DOT_STROKE_WIDTH),
+            ),
+        )
+        updatePosition(style)
+    }
+
+    private fun updatePosition(style: Style) {
+        val source = style.getSourceAs<GeoJsonSource>(POSITION_SRC) ?: return
+        val p = position
+        if (p == null) {
+            source.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+            return
+        }
+        source.setGeoJson(Point.fromLngLat(p.lon, p.lat))
+        style.getLayerAs<CircleLayer>(POSITION_DOT)
+            ?.setProperties(circleColor(if (p.stale) STALE_GREY else POSITION_BLUE))
+        updateAccuracyRadius()
+    }
+
+    /**
+     * Sizes the accuracy circle: accuracy metres ÷ metres per pixel at the camera's zoom
+     * (78271.517 × cos(latitude) ÷ 2^zoom, MapLibre's 512-pixel world). Runs on every camera
+     * move and every fix.
+     */
+    private fun updateAccuracyRadius() {
+        val m = map ?: return
+        val s = style ?: return
+        val p = position ?: return
+        val layer = s.getLayerAs<CircleLayer>(POSITION_ACCURACY) ?: return
+        val metresPerPixel = 78271.517 * cos(Math.toRadians(p.lat)) / 2.0.pow(m.cameraPosition.zoom)
+        val radius = if (metresPerPixel > 0) p.accuracyM / metresPerPixel else 0.0
+        layer.setProperties(circleRadius(radius.coerceIn(0.0, MAX_ACCURACY_PX).toFloat()))
+    }
 
     private fun applyZoomRange(m: MapLibreMap, range: Pair<Double, Double>) {
         m.setMinZoomPreference(range.first)
@@ -193,9 +282,21 @@ class MapController(context: Context) {
         private const val BLANK_STYLE = "styles/blank.json"
         private const val TILEJSON_VERSION = "2.2.0"
         private const val TILE_SIZE = 256
+        private const val PAN_MS = 500
+
+        private const val POSITION_SRC = "position-src"
+        private const val POSITION_ACCURACY = "position-accuracy"
+        private const val POSITION_DOT = "position-dot"
+        private const val POSITION_BLUE = "#1A73E8"
+        private const val STALE_GREY = "#9E9E9E"
+        private const val DOT_STROKE = "#FFFFFF"
+        private const val DOT_RADIUS = 7f
+        private const val DOT_STROKE_WIDTH = 2f
+        private const val ACCURACY_OPACITY = 0.15f
+        private const val MAX_ACCURACY_PX = 5000.0
 
         /** Overlay layer ids, bottom to top. Map rasters always go below the first present one. */
-        private val OVERLAY_LAYERS: List<String> = emptyList()
+        private val OVERLAY_LAYERS: List<String> = listOf(POSITION_ACCURACY, POSITION_DOT)
 
         private fun sourceId(id: String) = "map-$id-src"
         private fun layerId(id: String) = "map-$id"

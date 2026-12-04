@@ -1,9 +1,16 @@
 package com.portolan.app.ui.map
 
+import android.Manifest
+import android.location.Location
+import android.os.SystemClock
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -13,11 +20,15 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -31,6 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,7 +51,11 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.portolan.app.R
+import com.portolan.app.data.location.LocationRepository
+import kotlinx.coroutines.delay
 
 /** The `map/{id}` screen: one map on a MapLibre view, with a top bar. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,6 +72,44 @@ fun MapScreen(
         is MapUiState.Ready -> s.title
     }
     var menuOpen by remember { mutableStateOf(false) }
+
+    // Location permission: asked here, the first time a map opens in this visit (never from the
+    // map list). Re-checked on every resume, in case it was granted in the system settings.
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var hasLocation by remember { mutableStateOf(LocationRepository.hasPermission(context)) }
+    val permissionLauncher = rememberLauncherForActivityResult(RequestMultiplePermissions()) { grants ->
+        hasLocation = grants.values.any { it } || LocationRepository.hasPermission(context)
+    }
+    val requestLocation = {
+        permissionLauncher.launch(
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+        )
+    }
+    LaunchedEffect(Unit) {
+        if (!hasLocation && !viewModel.permissionAsked) {
+            viewModel.permissionAsked = true
+            requestLocation()
+        }
+    }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) hasLocation = LocationRepository.hasPermission(context)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    // Fixes flow only while permission is granted and the screen is started.
+    LaunchedEffect(hasLocation, lifecycle) {
+        if (!hasLocation) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            try {
+                viewModel.trackPosition().collect { }
+            } catch (_: SecurityException) {
+                hasLocation = false
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -95,18 +150,29 @@ fun MapScreen(
                     Text("Preparing the map…")
                     LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.width(200.dp))
                 }
-                is MapUiState.Ready -> MapContent(s, viewModel)
+                is MapUiState.Ready -> MapContent(s, viewModel, hasLocation, requestLocation)
+            }
+            if (!hasLocation) {
+                LocationRationale(onAllow = requestLocation, modifier = Modifier.align(Alignment.TopCenter))
             }
         }
     }
 }
 
 @Composable
-private fun MapContent(state: MapUiState.Ready, viewModel: MapViewModel) {
+private fun MapContent(
+    state: MapUiState.Ready,
+    viewModel: MapViewModel,
+    hasLocation: Boolean,
+    requestLocation: () -> Unit,
+) {
     val context = LocalContext.current
     val controller = remember { MapController(context) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val paddingPx = with(LocalDensity.current) { FIT_PADDING.roundToPx() }
+    val fix by viewModel.fix.collectAsState()
+    val follow by viewModel.follow.collectAsState()
+    val keepScreenOn by viewModel.keepScreenOn.collectAsState()
 
     // Forward the lifecycle to the MapView, and take it down step by step when the screen leaves.
     DisposableEffect(lifecycle, controller, viewModel) {
@@ -153,8 +219,82 @@ private fun MapContent(state: MapUiState.Ready, viewModel: MapViewModel) {
         if (saved != null) controller.setCamera(saved) else controller.fitBounds(state.extent, paddingPx)
     }
 
-    AndroidView(factory = { controller.mapView }, modifier = Modifier.fillMaxSize())
+    // Any pan gesture turns follow mode off.
+    DisposableEffect(controller, viewModel) {
+        controller.onUserPan = { viewModel.setFollow(false) }
+        onDispose { controller.onUserPan = null }
+    }
+
+    // The position dot greys out once the latest fix is older than STALE_MS.
+    var stale by remember(fix) { mutableStateOf(fix?.let { ageMs(it) > STALE_MS } ?: false) }
+    LaunchedEffect(fix) {
+        val f = fix ?: return@LaunchedEffect
+        val remaining = STALE_MS - ageMs(f)
+        if (remaining > 0) delay(remaining)
+        stale = true
+    }
+    LaunchedEffect(controller, fix, stale, hasLocation) {
+        val f = fix?.takeIf { hasLocation }
+        controller.showPosition(
+            f?.let { PositionMark(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy else 0f, stale) },
+        )
+    }
+    LaunchedEffect(controller, fix, follow) {
+        val f = fix ?: return@LaunchedEffect
+        if (follow) controller.panTo(f.latitude, f.longitude)
+    }
+
+    // Keep the screen on while the map is visible, when the setting asks for it.
+    val view = LocalView.current
+    DisposableEffect(view, keepScreenOn) {
+        view.keepScreenOn = keepScreenOn
+        onDispose { view.keepScreenOn = false }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        AndroidView(factory = { controller.mapView }, modifier = Modifier.fillMaxSize())
+        FloatingActionButton(
+            onClick = {
+                if (!hasLocation) {
+                    requestLocation()
+                } else {
+                    // Pans now if there is a fix; otherwise on the first fix, through follow mode.
+                    fix?.let { controller.panTo(it.latitude, it.longitude) }
+                    viewModel.setFollow(true)
+                }
+            },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            containerColor = if (follow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+            contentColor = if (follow) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        ) {
+            Icon(painterResource(R.drawable.ic_crosshair), contentDescription = "Center on my position")
+        }
+    }
 }
+
+/** The one-line reason for the location permission, with a button to ask again. */
+@Composable
+private fun LocationRationale(onAllow: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 2.dp) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "Allow location to see where you are on the map.",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            TextButton(onClick = onAllow) { Text("Allow") }
+        }
+    }
+}
+
+/** How long ago [fix] was taken, in milliseconds of elapsed real time. */
+private fun ageMs(fix: Location): Long =
+    (SystemClock.elapsedRealtimeNanos() - fix.elapsedRealtimeNanos) / 1_000_000
+
+private const val STALE_MS = 10_000L
 
 @Composable
 private fun Message(text: String, modifier: Modifier = Modifier) {
