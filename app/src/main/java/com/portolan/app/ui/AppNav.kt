@@ -24,6 +24,7 @@ import com.portolan.app.ui.maps.MapListScreen
 import com.portolan.app.PortolanApplication
 import com.portolan.app.ui.maps.MapListViewModel
 import com.portolan.app.ui.setup.FolderSetupScreen
+import com.portolan.app.ui.sheet.SheetScreen
 
 /**
  * The app's navigation graph. [mapListViewModel] defaults to the activity-scoped instance, the
@@ -71,8 +72,18 @@ fun AppNav(mapListViewModel: MapListViewModel = viewModel(factory = MapListViewM
                     onOpenSettings = { navController.navigate("settings") },
                 )
             }
-            composable("map/{id}") { MapScreen(onBack = { navController.popBackStack() }) }
-            composable("sheet/{id}") { entry -> Placeholder("Sheet ${entry.arguments?.getString("id").orEmpty()}") }
+            composable("map/{id}") {
+                MapScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenSheet = { id -> navController.navigate("sheet/$id") },
+                )
+            }
+            composable("sheet/{id}") { entry ->
+                SheetScreen(
+                    mapId = entry.arguments?.getString("id").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                )
+            }
             composable("tracks") { Placeholder("Tracks") }
             composable("settings") { Placeholder("Settings") }
         }

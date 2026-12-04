@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -38,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,16 +56,19 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.portolan.app.PortolanApplication
 import com.portolan.app.R
 import com.portolan.app.data.location.LocationRepository
 import com.portolan.app.domain.geo.LatLon
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** The `map/{id}` screen: one map on a MapLibre view, with a top bar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapScreen(
     onBack: () -> Unit,
+    onOpenSheet: (String) -> Unit = {},
     viewModel: MapViewModel = viewModel(factory = MapViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsState()
@@ -74,6 +79,8 @@ fun MapScreen(
         is MapUiState.Ready -> s.title
     }
     var menuOpen by remember { mutableStateOf(false) }
+    val settings by viewModel.settings.collectAsState()
+    val scope = rememberCoroutineScope()
 
     // Location permission: asked here, the first time a map opens in this visit (never from the
     // map list). Re-checked on every resume, in case it was granted in the system settings.
@@ -127,12 +134,26 @@ fun MapScreen(
                         IconButton(onClick = { menuOpen = true }) {
                             Icon(Icons.Default.MoreVert, contentDescription = "More")
                         }
-                        // Entries arrive with later steps (night mode, full sheet, lock, ...).
+                        // More entries arrive with later steps (night mode, lock, ...).
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
-                                text = { Text("More options coming soon") },
-                                onClick = { menuOpen = false },
-                                enabled = false,
+                                text = { Text("Full sheet") },
+                                onClick = {
+                                    menuOpen = false
+                                    onOpenSheet(viewModel.mapId)
+                                },
+                            )
+                            // Switches the tile URL's crop value through the saved setting.
+                            DropdownMenuItem(
+                                text = { Text("Crop to map edge") },
+                                onClick = {
+                                    val crop = !settings.crop
+                                    scope.launch {
+                                        (context.applicationContext as PortolanApplication).container
+                                            .settingsRepository.update { it.copy(crop = crop) }
+                                    }
+                                },
+                                trailingIcon = { Checkbox(checked = settings.crop, onCheckedChange = null) },
                             )
                         }
                     }

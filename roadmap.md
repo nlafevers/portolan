@@ -575,7 +575,7 @@ Goal: open a map, see it instantly, and see yourself on it.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** the HUD shows coordinates that match another GPS app.
 
-- [ ] **PT-5.5** Show the full sheet with its collar (Commit: TBD)
+- [x] **PT-5.5** Show the full sheet with its collar (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/tiles/PagePyramid.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/sheet/SheetScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
