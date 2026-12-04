@@ -650,7 +650,7 @@ Goal: one-button track recording that survives the screen turning off, GPX expor
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes, KSP generates `TrackDao`, and the migration compiles.
 
-- [x] **PT-7.1b** Add the GPX reader and writer (Commit: TBD)
+- [x] **PT-7.1b** Add the GPX reader and writer (Commit: aaac988)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/geo/LatLon.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/gpx/Gpx.kt, app/src/test/java/com/portolan/app/domain/gpx/GpxTest.kt
