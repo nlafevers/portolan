@@ -2,7 +2,9 @@ package com.portolan.app.domain.geo
 
 import com.portolan.app.domain.pdf.ByteSource
 import com.portolan.app.domain.pdf.PdfDocument
+import com.portolan.app.domain.pdf.PdfException
 import com.portolan.app.domain.pdf.UnsupportedPdfException
+import java.io.IOException
 
 /** What [GeoPdfInspector.inspect] found in a PDF. */
 sealed interface InspectResult {
@@ -30,22 +32,32 @@ sealed interface InspectResult {
 
     /** A PDF Portolan cannot use; [reason] is a sentence to show the user. */
     data class Unsupported(val reason: String) : InspectResult
+
+    /** A damaged file or not a PDF at all; [reason] is a sentence to show the user. */
+    data class Unreadable(val reason: String) : InspectResult
 }
 
 /** Finds the georeferenced page of a PDF: ISO 32000 GEO measure first, then OGC/TerraGo LGIDict. */
 object GeoPdfInspector {
 
     /**
-     * Opens [source] and returns the first georeferenced page. Malformed PDFs throw
-     * [com.portolan.app.domain.pdf.PdfException]. [source] is closed afterwards.
+     * Opens [source] and returns the first georeferenced page. Malformed or unreadable files
+     * return [InspectResult.Unreadable] rather than throwing [PdfException] or [IOException];
+     * any other exception is a bug and propagates. [source] is closed in every case.
      */
     fun inspect(source: ByteSource): InspectResult = try {
-        PdfDocument.open(source).use { doc -> inspect(doc) }
+        source.use { PdfDocument.open(it).use { doc -> inspect(doc) } }
     } catch (e: UnsupportedPdfException) {
         InspectResult.Unsupported(unsupportedPdfReason(e))
     } catch (e: UnsupportedProjectionException) {
         InspectResult.Unsupported("This map uses a projection Portolan can't read yet: ${e.projectionName}.")
+    } catch (_: PdfException) {
+        InspectResult.Unreadable(UNREADABLE)
+    } catch (_: IOException) {
+        InspectResult.Unreadable(UNREADABLE)
     }
+
+    private const val UNREADABLE = "This file isn't a readable PDF."
 
     private fun inspect(doc: PdfDocument): InspectResult {
         for (i in 0 until doc.pageCount) {

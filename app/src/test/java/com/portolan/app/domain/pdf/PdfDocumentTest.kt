@@ -143,6 +143,51 @@ class PdfDocumentTest {
         Filters.decode(PdfDict(mapOf("Filter" to PdfName("DCTDecode"))), ByteArray(0))
     }
 
+    private fun miniWithInfo(): MiniPdf = MiniPdf.onePage("/Rotate 90")
+        .obj(4, "<< /Title (Mini map) /Producer (MiniPdf) >>")
+        .trailer("Info", "4 0 R")
+
+    private fun assertMiniPage(doc: PdfDocument, form: MiniPdf.Xref) {
+        assertFalse("$form must not need the rebuild path", doc.rebuilt)
+        assertEquals("$form", 1, doc.pageCount)
+        assertArrayEquals(doubleArrayOf(0.0, 0.0, 300.0, 400.0), doc.page(0).mediaBox, 1e-9)
+        assertEquals("$form", 90, doc.page(0).rotate)
+        assertEquals("$form", "Mini map", doc.info()["Title"])
+    }
+
+    @Test
+    fun miniPdfOpensWithEveryXrefForm() {
+        for (form in MiniPdf.Xref.entries) {
+            PdfDocument.open(ByteArraySource(miniWithInfo().build(form))).use { assertMiniPage(it, form) }
+        }
+    }
+
+    @Test
+    fun objectStreamObjectsResolveThroughXrefStream() {
+        val bytes = miniWithInfo().inObjectStream(3, 4).build(MiniPdf.Xref.STREAM)
+        PdfDocument.open(ByteArraySource(bytes)).use { assertMiniPage(it, MiniPdf.Xref.STREAM) }
+    }
+
+    @Test
+    fun hybridObjectOnlyInXrefStmResolves() {
+        val bytes = miniWithInfo().inObjectStream(4).build(MiniPdf.Xref.HYBRID)
+        // Object 4 is free in the classic table, so only /XRefStm can find it.
+        val text = String(bytes, Charsets.ISO_8859_1)
+        assertFalse(text.contains("\n4 0 obj"))
+        assertTrue(text.contains("/XRefStm"))
+        PdfDocument.open(ByteArraySource(bytes)).use { doc ->
+            assertMiniPage(doc, MiniPdf.Xref.HYBRID)
+            val info = doc.resolve(PdfRef(4, 0)) as PdfDict
+            assertEquals("MiniPdf", (doc.resolve(info["Producer"]) as PdfString).text())
+        }
+    }
+
+    @Test
+    fun hybridWithPagesInObjectStreamOpens() {
+        val bytes = miniWithInfo().inObjectStream(2, 3, 4).build(MiniPdf.Xref.HYBRID)
+        PdfDocument.open(ByteArraySource(bytes)).use { assertMiniPage(it, MiniPdf.Xref.HYBRID) }
+    }
+
     /** A minimal classic-xref PDF whose trailer also contains [extraTrailer]. */
     private fun buildPdf(extraTrailer: String): ByteArray {
         val objects = listOf(
