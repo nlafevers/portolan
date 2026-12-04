@@ -123,7 +123,7 @@ Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew --version`
   - **Done when:** the wrapper reports Gradle 8.14.5; `git status` shows no build output.
 
-- [x] **PT-0.3** Add the `app` module with an empty Compose screen and a smoke test (Commit: TBD)
+- [x] **PT-0.3** Add the `app` module with an empty Compose screen and a smoke test (Commit: c2608bc)
   - **Repos:** portolan
   - **Read:** /home/nathan/wingspan/app/build.gradle.kts, /home/nathan/wingspan/app/src/main/AndroidManifest.xml, /home/nathan/wingspan/app/src/main/res/ (launcher icon and values)
   - **Edit:** app/build.gradle.kts, app/src/main/AndroidManifest.xml, app/src/main/java/com/portolan/app/PortolanApplication.kt, app/src/main/java/com/portolan/app/AppContainer.kt, app/src/main/java/com/portolan/app/MainActivity.kt, app/src/main/java/com/portolan/app/ui/theme/Theme.kt, app/src/main/res/values/strings.xml, app/src/main/res/xml/network_security_config.xml, app/src/main/res/xml/file_paths.xml, launcher icon resources, app/src/test/java/com/portolan/app/SmokeTest.kt
@@ -138,7 +138,7 @@ Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build succeeds and `SmokeTest` passes; **(manual, on device)** the app launches and shows "Portolan".
 
-- [ ] **PT-0.4** Add the GeoPDF test fixtures and the fixture generator (Commit: TBD)
+- [x] **PT-0.4** Add the GeoPDF test fixtures and the fixture generator (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/test/resources/fixtures/README.md (already in the repo from the planning pass)
   - **Edit:** none, unless a file is missing
