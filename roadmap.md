@@ -499,7 +499,7 @@ Goal: an imported map becomes a page pyramid once, and the map screen can fetch 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** the list shows progress and then a thumbnail for an imported map; for `iso32000_utm19_rotate90.pdf` the thumbnail is upright (same as the unrotated fixture); a 25 MB, 24 × 40 in QGIS GeoPDF finishes in under two minutes.
 
-- [x] **PT-4.3** Serve Web Mercator tiles from a loopback server (Commit: TBD)
+- [x] **PT-4.3** Serve Web Mercator tiles from a loopback server (Commit: 14c71c7)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/tiles/TileWarp.kt, app/src/main/java/com/portolan/app/domain/tiles/TileMath.kt, app/src/main/java/com/portolan/app/AppContainer.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/render/TileServer.kt, app/src/main/java/com/portolan/app/data/render/TileMaker.kt, app/src/main/java/com/portolan/app/AppContainer.kt
