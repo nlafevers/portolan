@@ -131,7 +131,7 @@ Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit 
   - **Verify:** `bash -l -c 'java -version 2>&1 | grep -v "Picked up" | head -1; echo JAVA_HOME=$JAVA_HOME; which sdkmanager; sdkmanager --list_installed 2>/dev/null | grep -E "platforms[;/]android-36|build-tools[;/]36.0.0|platform-tools"'` (a self-updated `sdkmanager` prints `/`-delimited package names, hence `[;/]`)
   - **Done when:** `java -version` reports 21.x; `JAVA_HOME` points at the JDK 21 directory; `which sdkmanager` resolves under `$ANDROID_HOME/cmdline-tools/latest/bin`; the three SDK packages are listed; `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest` passes in a fresh login shell (the Phase 0 build files are already committed).
 
-- [x] **PT-0.2** Create the Gradle wrapper, root build files, version catalog and gitignore (Commit: f2aec44)
+- [x] **PT-0.2** Create the Gradle wrapper, root build files, version catalog and gitignore (Commit: 4e15a15)
   - **Repos:** portolan
   - **Read:** none (completed; the committed files are authoritative)
   - **Edit:** gradlew, gradlew.bat, gradle/wrapper/gradle-wrapper.jar, gradle/wrapper/gradle-wrapper.properties, settings.gradle.kts, build.gradle.kts, gradle.properties, gradle/libs.versions.toml, .gitignore
@@ -152,7 +152,7 @@ Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew --version`
   - **Done when:** the wrapper reports Gradle 8.14.5; `git status` shows no build output.
 
-- [x] **PT-0.3** Add the `app` module with an empty Compose screen and a smoke test (Commit: c2608bc)
+- [x] **PT-0.3** Add the `app` module with an empty Compose screen and a smoke test (Commit: 5876c4a)
   - **Repos:** portolan
   - **Read:** none (completed; the committed files are authoritative)
   - **Edit:** app/build.gradle.kts, app/src/main/AndroidManifest.xml, app/src/main/java/com/portolan/app/PortolanApplication.kt, app/src/main/java/com/portolan/app/AppContainer.kt, app/src/main/java/com/portolan/app/MainActivity.kt, app/src/main/java/com/portolan/app/ui/theme/Theme.kt, app/src/main/res/values/strings.xml, app/src/main/res/xml/network_security_config.xml, app/src/main/res/xml/file_paths.xml, launcher icon resources, app/src/test/java/com/portolan/app/SmokeTest.kt
@@ -167,7 +167,7 @@ Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build succeeds and `SmokeTest` passes; **(manual, on device)** the app launches and shows "Portolan".
 
-- [x] **PT-0.4** Add the GeoPDF test fixtures and the fixture generator (Commit: 6634120)
+- [x] **PT-0.4** Add the GeoPDF test fixtures and the fixture generator (Commit: 247fbfb)
   - **Repos:** portolan
   - **Read:** app/src/test/resources/fixtures/README.md (already in the repo from the planning pass)
   - **Edit:** none, unless a file is missing
@@ -376,7 +376,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device, possible only once PT-3.4b adds the folder setup)** a map imported from the picker or a share shows in the list with its title and size.
 
-- [ ] **PT-3.3** Add the map list screen and the "Add map" entry points (Commit: TBD)
+- [x] **PT-3.3** Add the map list screen and the "Add map" entry points (Commit: 21451bd)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/importer/MapImporter.kt, app/src/main/java/com/portolan/app/MainActivity.kt, app/src/main/java/com/portolan/app/AppContainer.kt, app/src/main/java/com/portolan/app/PortolanApplication.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/AppNav.kt, app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt, app/src/main/java/com/portolan/app/MainActivity.kt, app/src/main/AndroidManifest.xml
@@ -390,7 +390,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** sharing `iso32000_utm19.pdf` from the Files app adds it to the list; sharing `not_georeferenced.pdf` shows the "no map coordinates" message; sharing the same map twice says "Already in your maps" (needs a folder, so check after PT-3.4b).
 
-- [ ] **PT-3.4a** Import a map from a web link (Commit: TBD)
+- [x] **PT-3.4a** Import a map from a web link (Commit: d27a52c)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/importer/MapImporter.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/importer/LinkDownloader.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt, app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt
@@ -401,7 +401,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** a direct HTTPS link to a GeoPDF imports and its PDF appears in `Portolan/Maps` in the Files app.
 
-- [ ] **PT-3.4b** Add the Portolan folder setup and the settings mirror (Commit: TBD)
+- [x] **PT-3.4b** Add the Portolan folder setup and the settings mirror (Commit: 36e7944)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/storage/PortolanFolder.kt, app/src/main/java/com/portolan/app/data/settings/SettingsRepository.kt, app/src/main/AndroidManifest.xml
   - **Edit:** app/src/main/java/com/portolan/app/ui/setup/FolderSetupScreen.kt, app/src/main/java/com/portolan/app/data/storage/SettingsMirror.kt, app/src/main/java/com/portolan/app/ui/AppNav.kt, app/src/main/java/com/portolan/app/AppContainer.kt, app/src/main/res/xml/data_extraction_rules.xml, app/src/main/AndroidManifest.xml
@@ -412,7 +412,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** choosing a folder creates `Maps/`, `Tracks/`, `Overlays/` and `portolan-settings.json` in it, and changing a setting updates the JSON within a few seconds.
 
-- [ ] **PT-3.4c** Scan the Portolan folder for maps (Commit: TBD)
+- [x] **PT-3.4c** Scan the Portolan folder for maps (Commit: 50d1532)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/importer/MapImporter.kt, app/src/main/java/com/portolan/app/data/storage/PortolanFolder.kt, app/src/main/java/com/portolan/app/data/MapRepository.kt, app/src/main/java/com/portolan/app/AppContainer.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/storage/FolderScanner.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt, app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt
@@ -422,7 +422,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** a PDF copied into `Portolan/Maps` (from a computer or a Syncthing folder) appears after pull-to-refresh; **uninstall the app, reinstall it, choose the same folder: every map and setting comes back** (maps re-render).
 
-- [ ] **PT-3.5a** Add the QR payload and HTML link parsers (Commit: TBD)
+- [x] **PT-3.5a** Add the QR payload and HTML link parsers (Commit: 4089999)
   - **Repos:** portolan
   - **Read:** none
   - **Edit:** app/src/main/java/com/portolan/app/domain/importer/QrPayload.kt, app/src/main/java/com/portolan/app/domain/importer/HtmlPdfLinks.kt, app/src/test/java/com/portolan/app/domain/importer/QrPayloadTest.kt
@@ -433,7 +433,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `QrPayloadTest` passes; no `android.*` imports in `domain/importer`.
 
-- [ ] **PT-3.5b** Fall back to PDF links found in a web page (Commit: TBD)
+- [x] **PT-3.5b** Fall back to PDF links found in a web page (Commit: d8eb6d6)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/importer/LinkDownloader.kt, app/src/main/java/com/portolan/app/domain/importer/HtmlPdfLinks.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/importer/LinkDownloader.kt
@@ -443,7 +443,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** a link to a web page that links to a PDF imports that PDF; a link to a page with no PDF link shows the web-page message.
 
-- [ ] **PT-3.5c** Add the Google code scanner dependency and wrapper (Commit: TBD)
+- [x] **PT-3.5c** Add the Google code scanner dependency and wrapper (Commit: f4da676)
   - **Repos:** portolan
   - **Read:** gradle/libs.versions.toml, app/build.gradle.kts
   - **Edit:** gradle/libs.versions.toml, app/build.gradle.kts, app/src/main/AndroidManifest.xml, app/src/main/java/com/portolan/app/data/importer/QrScanner.kt
@@ -454,7 +454,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes and the dependency resolves from `dl.google.com`.
 
-- [ ] **PT-3.5d** Add "Scan a QR code" to the Add menu (Commit: TBD)
+- [x] **PT-3.5d** Add "Scan a QR code" to the Add menu (Commit: 0b1a05d)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/importer/QrScanner.kt, app/src/main/java/com/portolan/app/domain/importer/QrPayload.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt

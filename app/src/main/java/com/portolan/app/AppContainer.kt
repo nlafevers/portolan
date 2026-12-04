@@ -1,6 +1,7 @@
 package com.portolan.app
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.room.Room
 import com.portolan.app.data.MapRepository
@@ -9,10 +10,19 @@ import com.portolan.app.data.importer.MapImporter
 import com.portolan.app.data.settings.SettingsRepository
 import com.portolan.app.data.settings.settingsDataStore
 import com.portolan.app.data.storage.PortolanFolder
+import com.portolan.app.data.storage.SettingsMirror
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Holds the app's long-lived dependencies. */
 class AppContainer(private val context: Context) {
+    /** Lives as long as the process; for work that must outlast any screen. */
+    val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     val database: PortolanDatabase by lazy {
         Room.databaseBuilder(context, PortolanDatabase::class.java, "portolan.db").build()
     }
@@ -24,6 +34,40 @@ class AppContainer(private val context: Context) {
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(context.settingsDataStore) }
 
     val mapImporter: MapImporter by lazy { MapImporter(context, mapRepository, ::portolanFolder) }
+
+    val settingsMirror: SettingsMirror by lazy {
+        SettingsMirror(context, settingsRepository, ::portolanFolder)
+    }
+
+    init {
+        // Start the settings mirror at launch when a usable folder is already set.
+        applicationScope.launch {
+            if (portolanFolder() != null) settingsMirror.start(applicationScope)
+        }
+    }
+
+    /**
+     * Makes the tree at [uri] (from `OpenDocumentTree`) the Portolan folder: persists read/write
+     * permission, stores it in the settings, creates the subfolders, loads `portolan-settings.json`
+     * when the folder has one (keeping the local `folderUri` and `safetyAccepted`), and starts the
+     * settings mirror. Returns false when the folder cannot be used.
+     */
+    suspend fun chooseFolder(uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        val taken = runCatching { context.contentResolver.takePersistableUriPermission(uri, flags) }
+        if (taken.isFailure) return@withContext false
+        settingsRepository.update { it.copy(folderUri = uri.toString()) }
+        val folder = portolanFolder() ?: return@withContext false
+        val laidOut = runCatching { folder.ensureLayout() }
+        if (laidOut.isFailure) return@withContext false
+        settingsMirror.read(folder)?.let { loaded ->
+            settingsRepository.update { local ->
+                loaded.copy(folderUri = local.folderUri, safetyAccepted = local.safetyAccepted)
+            }
+        }
+        settingsMirror.start(applicationScope)
+        true
+    }
 
     /**
      * The Portolan folder from `Settings.folderUri`, or null when it is unset or the persisted
