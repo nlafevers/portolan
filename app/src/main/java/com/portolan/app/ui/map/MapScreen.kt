@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Build
 import android.os.SystemClock
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
@@ -105,6 +107,15 @@ fun MapScreen(
     val settings by viewModel.settings.collectAsState()
     val shownTrack by TrackSelection.shown.collectAsState()
     val scope = rememberCoroutineScope()
+    val locked by TouchLock.locked.collectAsState()
+
+    // The touch lock belongs to this screen: back does nothing while locked, and leaving the
+    // screen for good (not a configuration change) releases the lock.
+    BackHandler(enabled = locked) {}
+    val activity = LocalActivity.current
+    DisposableEffect(activity) {
+        onDispose { if (activity?.isChangingConfigurations != true) TouchLock.unlock() }
+    }
 
     // Location permission: asked here, the first time a map opens in this visit (never from the
     // map list). Re-checked on every resume, in case it was granted in the system settings.
@@ -144,100 +155,112 @@ fun MapScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    Box {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "More")
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                         }
-                        // More entries arrive with later steps (lock, ...).
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Full sheet") },
-                                onClick = {
-                                    menuOpen = false
-                                    onOpenSheet(viewModel.mapId)
-                                },
-                            )
-                            // Switches the tile URL's crop value through the saved setting.
-                            DropdownMenuItem(
-                                text = { Text("Crop to map edge") },
-                                onClick = {
-                                    val crop = !settings.crop
-                                    scope.launch {
-                                        (context.applicationContext as PortolanApplication).container
-                                            .settingsRepository.update { it.copy(crop = crop) }
-                                    }
-                                },
-                                trailingIcon = { Checkbox(checked = settings.crop, onCheckedChange = null) },
-                            )
-                            // Red, dimmed field night mode; saved, and applied app-wide by MainActivity.
-                            DropdownMenuItem(
-                                text = { Text("Night mode") },
-                                onClick = {
-                                    val night = !settings.nightMode
-                                    scope.launch {
-                                        (context.applicationContext as PortolanApplication).container
-                                            .settingsRepository.update { it.copy(nightMode = night) }
-                                    }
-                                },
-                                trailingIcon = { Checkbox(checked = settings.nightMode, onCheckedChange = null) },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Tracks") },
-                                onClick = {
-                                    menuOpen = false
-                                    onOpenTracks()
-                                },
-                            )
-                            shownTrack?.let { t ->
+                    },
+                    actions = {
+                        Box {
+                            IconButton(onClick = { menuOpen = true }) {
+                                Icon(Icons.Default.MoreVert, contentDescription = "More")
+                            }
+                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                // Rain and pocket lock: every touch is ignored until unlocked.
                                 DropdownMenuItem(
-                                    text = { Text("Hide ${t.name}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    text = { Text("Lock touch") },
                                     onClick = {
                                         menuOpen = false
-                                        TrackSelection.hide()
+                                        TouchLock.lock()
+                                    },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_lock), contentDescription = null) },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Full sheet") },
+                                    onClick = {
+                                        menuOpen = false
+                                        onOpenSheet(viewModel.mapId)
+                                    },
+                                )
+                                // Switches the tile URL's crop value through the saved setting.
+                                DropdownMenuItem(
+                                    text = { Text("Crop to map edge") },
+                                    onClick = {
+                                        val crop = !settings.crop
+                                        scope.launch {
+                                            (context.applicationContext as PortolanApplication).container
+                                                .settingsRepository.update { it.copy(crop = crop) }
+                                        }
+                                    },
+                                    trailingIcon = { Checkbox(checked = settings.crop, onCheckedChange = null) },
+                                )
+                                // Red, dimmed field night mode; saved, and applied app-wide by MainActivity.
+                                DropdownMenuItem(
+                                    text = { Text("Night mode") },
+                                    onClick = {
+                                        val night = !settings.nightMode
+                                        scope.launch {
+                                            (context.applicationContext as PortolanApplication).container
+                                                .settingsRepository.update { it.copy(nightMode = night) }
+                                        }
+                                    },
+                                    trailingIcon = { Checkbox(checked = settings.nightMode, onCheckedChange = null) },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Tracks") },
+                                    onClick = {
+                                        menuOpen = false
+                                        onOpenTracks()
+                                    },
+                                )
+                                shownTrack?.let { t ->
+                                    DropdownMenuItem(
+                                        text = { Text("Hide ${t.name}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        onClick = {
+                                            menuOpen = false
+                                            TrackSelection.hide()
+                                        },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text("Settings") },
+                                    onClick = {
+                                        menuOpen = false
+                                        onOpenSettings()
                                     },
                                 )
                             }
-                            DropdownMenuItem(
-                                text = { Text("Settings") },
-                                onClick = {
-                                    menuOpen = false
-                                    onOpenSettings()
-                                },
-                            )
                         }
+                    },
+                )
+            },
+        ) { padding ->
+            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+                when (val s = state) {
+                    MapUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    is MapUiState.Unavailable -> Message(s.message, Modifier.align(Alignment.Center))
+                    is MapUiState.Rendering -> Column(
+                        modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text("Preparing the map…")
+                        LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.width(200.dp))
                     }
-                },
-            )
-        },
-    ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            when (val s = state) {
-                MapUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                is MapUiState.Unavailable -> Message(s.message, Modifier.align(Alignment.Center))
-                is MapUiState.Rendering -> Column(
-                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text("Preparing the map…")
-                    LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.width(200.dp))
+                    is MapUiState.Ready -> MapContent(s, viewModel, hasLocation, requestLocation)
                 }
-                is MapUiState.Ready -> MapContent(s, viewModel, hasLocation, requestLocation)
-            }
-            if (!hasLocation) {
-                LocationRationale(onAllow = requestLocation, modifier = Modifier.align(Alignment.TopCenter))
+                if (!hasLocation) {
+                    LocationRationale(onAllow = requestLocation, modifier = Modifier.align(Alignment.TopCenter))
+                }
             }
         }
+        // Over the whole screen, top bar included, so rain cannot reach the menu or back arrow.
+        if (locked) TouchLockOverlay()
     }
 }
 
@@ -409,6 +432,9 @@ private fun MapContent(
         val f = fix ?: return@LaunchedEffect
         if (follow) controller.panTo(f.latitude, f.longitude)
     }
+    // While touch-locked, follow mode is forced on, so the map keeps up with the position.
+    val locked by TouchLock.locked.collectAsState()
+    LaunchedEffect(locked, follow) { if (locked && !follow) viewModel.setFollow(true) }
 
     // Range/bearing target: a tap on the map sets or moves it (saved in settings); Clear removes it.
     val navTarget = settings.navTarget

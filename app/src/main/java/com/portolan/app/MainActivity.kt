@@ -3,6 +3,7 @@ package com.portolan.app
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -17,6 +18,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.core.content.IntentCompat
 import com.portolan.app.ui.AppNav
+import com.portolan.app.ui.map.TouchLock
 import com.portolan.app.ui.maps.MapListViewModel
 import com.portolan.app.ui.theme.PortolanTheme
 import kotlinx.coroutines.flow.map
@@ -44,6 +46,22 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (savedInstanceState == null) handleIntent(intent)
+    }
+
+    /**
+     * Volume Down is the touch lock's hardware unlock: while locked it is consumed (the volume
+     * stays put) and two presses within a second unlock. Unlocked, it controls the volume as usual.
+     */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && TouchLock.onVolumeDown(event.eventTime, event.repeatCount)) {
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && TouchLock.locked.value) return true
+        return super.onKeyUp(keyCode, event)
     }
 
     override fun onNewIntent(intent: Intent) {

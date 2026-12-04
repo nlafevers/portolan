@@ -712,7 +712,7 @@ Goal: night mode, touch lock, GPS interval, and quilting of adjacent sheets.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** at night the screen is dim red with no white areas, and the map is still readable.
 
-- [ ] **PT-8.2** Add touch lock (Commit: TBD)
+- [x] **PT-8.2** Add touch lock (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/map/TouchLock.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/MainActivity.kt, app/src/main/res/drawable/ic_lock.xml
