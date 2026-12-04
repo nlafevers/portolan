@@ -606,7 +606,7 @@ Goal: Land/Marine, true/magnetic, range and bearing, and the COG vector.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** switching to Marine changes the HUD to DDM, knots and NM immediately.
 
-- [x] **PT-6.2** Add the range and bearing tool (Commit: TBD)
+- [x] **PT-6.2** Add the range and bearing tool (Commit: b7464a0)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/nav/Geodesy.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/nav/RangeBearing.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/TargetPanel.kt, app/src/test/java/com/portolan/app/domain/nav/RangeBearingTest.kt
