@@ -6,7 +6,7 @@ This roadmap builds **portolan**, a native Android app that shows your GPS posit
 
 Portolan is a native Android app that:
 
-1. Imports georeferenced PDF maps (GeoPDF in either the ISO 32000 encoding or the older OGC/TerraGo `LGIDict` encoding) from a file, a share from another app, a web link, or a watched folder, with no account and no network needed afterwards.
+1. Imports georeferenced PDF maps (GeoPDF in either the ISO 32000 encoding or the older OGC/TerraGo `LGIDict` encoding) from a file, a share from another app, a web link, a QR code (such as the one printed on a CalTopo PDF), or a watched folder, with no account and no network needed afterwards.
 2. Opens a map in one tap from a simple list, with the maps that contain your current position listed first.
 3. Shows your live position as a blue dot with an accuracy circle, a center-on-me button, and an edge arrow with distance pointing back to the map when you are off it.
 4. Renders each PDF once at import into image tiles, so opening, panning and zooming are instant and never redraw the PDF.
@@ -18,9 +18,9 @@ Portolan is a native Android app that:
 
 It is a backup and convenience tool, **not for primary navigation**, and says so on first launch and in Marine mode.
 
-Additions agreed during planning (2026-12-04): neatline cropping, sheet quilting, the Land/Marine profile, DDM for marine radio calls, COG vector, range/bearing tool, night mode and touch lock.
+Additions agreed during planning (2026-12-04): QR-code import, neatline cropping, sheet quilting, the Land/Marine profile, DDM for marine radio calls, COG vector, range/bearing tool, night mode and touch lock.
 
-**Deferred (out of scope for this roadmap):** toggling the PDF's own optional-content layers (OCGs) — Android's `PdfRenderer` cannot switch them, and a renderer that can would cost the speed this app exists for; QR-code import; online basemaps under the PDFs; routes and AIS; iOS.
+**Deferred (out of scope for this roadmap):** toggling the PDF's own optional-content layers (OCGs) — Android's `PdfRenderer` cannot switch them, and a renderer that can would cost the speed this app exists for; online basemaps under the PDFs; routes and AIS; iOS.
 
 ## Workspace And Git Rules
 
@@ -76,6 +76,7 @@ bash -l -c 'cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTes
 | Nav tools | **Range/bearing**: tap the map to set a target; a line from the position to it, and a panel with distance, bearing and ETE (only when SOG ≥ 0.5 m/s). The target persists until cleared. **COG vector**: when SOG ≥ 0.5 m/s, a dashed line along course over ground to the 30-minute point with ticks at 5, 15 and 30 minutes. COG and SOG come from `Location.bearing`/`speed`, smoothed over the last 5 fixes. Great-circle (haversine, R = 6 371 008.8 m) for distance and initial bearing. |
 | Tracks | A foreground service (`foregroundServiceType="location"`) records fixes while a track is on, with the screen off. A point is kept when it is at least 5 m from the last kept point or 30 s after it, and its accuracy is under 50 m. Room tables `tracks` and `track_points`. GPX 1.1 export (`trk/trkseg/trkpt` with `ele` and `time`) through the share sheet (`FileProvider`) or the Storage Access Framework. GPX import shows tracks and waypoints as overlays (stored in Room as `overlays`). |
 | Import sources | `ACTION_SEND` and `ACTION_VIEW` for `application/pdf` (share from Drive, Gmail, Files), the Storage Access Framework picker, a web link (HTTPS download with progress), and one **watched folder** chosen with `OpenDocumentTree` (persisted permission), scanned at app start and on pull-to-refresh. Duplicates are detected by SHA-256 of the file. A map whose watched file disappears is kept (it is a copy) and marked "source removed". |
+| QR import | The **Google code scanner** (`com.google.android.gms:play-services-code-scanner`, `GmsBarcodeScanning` with `Barcode.FORMAT_QR_CODE`): Play services shows its own camera UI, so the app needs no camera permission and no CameraX. The scanned text is handled by `QrPayload.parse`: an `https:` URL is downloaded as a link import; `portolan://import?url=<https URL>` and QField's `qfield://local?import=<https URL>` are unwrapped to that URL; `http:` URLs are upgraded to `https:` once and refused if that fails; anything else (plain text, a CalTopo custom QR message) is shown to the user with a Copy button. When the URL answers with an HTML page instead of a PDF, the downloader looks in the page for links whose href ends in `.pdf` (first 5, same host first), tries each, and imports the first real PDF; otherwise it says "This QR code opens a web page, not a map file" with an Open in browser button. CalTopo's default PDF QR code is a short link to the PDF; a Pro user's custom QR text is not a map. The scanner module is requested at install through the manifest's `com.google.mlkit.vision.DEPENDENCIES` meta-data (`barcode_ui`); if it still isn't there and there is no network the app says "The QR scanner needs a connection the first time it is used." |
 | Persistence | Room DB `portolan.db` (tables `maps`, `tracks`, `track_points`, `overlays`), DataStore preferences for settings, the current range/bearing target and the watched-folder URI. The source PDF is copied into `filesDir/maps/<id>/source.pdf`; the app never depends on the original file staying put. |
 | Night mode | Raster paint on every map layer: `raster-brightness-max 0.45`, `raster-saturation -0.6`, plus a full-screen Compose overlay `Color(0x99FF0000)` drawn with `BlendMode.Multiply`, and a dark Material colour scheme. Toggle on the map's overflow menu. |
 | Touch lock | A lock button covers the map with a transparent layer that consumes every touch; GPS, the track and screen-on carry on. Unlock by holding the padlock for 1.5 s or pressing Volume Down twice within 1 s. |
@@ -310,9 +311,24 @@ Goal: maps can be added from every source, are copied into app storage, inspecte
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** a direct HTTPS link to a GeoPDF imports; a PDF copied into the watched folder (e.g. a Google Drive or Syncthing folder) appears after pull-to-refresh.
 
+- [ ] **PT-3.5** Import a map by scanning a QR code (Commit: TBD)
+  - **Repos:** portolan
+  - **Read:** app/src/main/java/com/portolan/app/data/importer/LinkDownloader.kt, this roadmap's *QR import* design row
+  - **Edit:** gradle/libs.versions.toml, app/build.gradle.kts, app/src/main/AndroidManifest.xml, app/src/main/java/com/portolan/app/domain/importer/QrPayload.kt, app/src/main/java/com/portolan/app/domain/importer/HtmlPdfLinks.kt, app/src/main/java/com/portolan/app/data/importer/LinkDownloader.kt, app/src/main/java/com/portolan/app/data/importer/QrScanner.kt, app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt, app/src/test/java/com/portolan/app/domain/importer/QrPayloadTest.kt
+  - **Instructions:**
+    1. Version catalog: `playServicesCodeScanner = "16.1.0"` and `play-services-code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "playServicesCodeScanner" }`; add it to the app's dependencies. If a newer 16.x is available from `https://dl.google.com/dl/android/maven2/` and builds with `compileSdk 36` and AGP 8.13, it may be used instead; record the version in the commit body. Add `<meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />` to the manifest's application element so Play services fetches the scanner module at install time.
+    2. `domain/importer/QrPayload.kt` (pure Kotlin): `sealed interface QrPayload { data class MapUrl(val url: String) : QrPayload; data class Text(val text: String) : QrPayload }` and `fun parse(raw: String): QrPayload` following the design row (trim whitespace; accept `https://`; upgrade `http://` to `https://`; unwrap `portolan://import?url=` and `qfield://local?import=` with URL decoding; everything else is `Text`).
+    3. `domain/importer/HtmlPdfLinks.kt`: `fun find(html: String, baseUrl: String): List<String>` — absolute URLs of `href` values that end in `.pdf` (case-insensitive, ignoring a query string), resolved against `baseUrl`, same host first, at most 5, no duplicates.
+    4. `LinkDownloader`: when the first bytes are not `%PDF-` and the content type is `text/html`, read up to 1 MB of the page, try each `HtmlPdfLinks.find` result in order, and import the first one that is a PDF; otherwise fail with the design row's message and the page URL (the UI offers Open in browser).
+    5. `QrScanner.scan(activity): String?` wraps `GmsBarcodeScanning.getClient(activity, GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()).startScan()` with `kotlinx-coroutines-play-services` `await()`; cancel returns null; a module-not-available failure maps to the "needs a connection the first time" message.
+    6. Add "Scan a QR code" to the Add menu, between "From a file" and "From a link". A `MapUrl` result starts the link import with the same progress UI; a `Text` result shows a dialog with the text and Copy / Close.
+    7. `QrPayloadTest`: `https://caltopo.com/p/ABC12` → `MapUrl` unchanged; `http://example.com/a.pdf` → `MapUrl("https://example.com/a.pdf")`; `qfield://local?import=https%3A%2F%2Fexample.com%2Fmap.pdf` → `MapUrl("https://example.com/map.pdf")`; `portolan://import?url=https://example.com/m.pdf` → `MapUrl`; `Meet at the trailhead 7am` → `Text`. `HtmlPdfLinks` test: a page with `<a href="/files/map.pdf?dl=1">`, `<a href="https://other.org/x.pdf">` and `<a href="/about">` at base `https://caltopo.com/p/ABC` returns `https://caltopo.com/files/map.pdf?dl=1` then `https://other.org/x.pdf`.
+  - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
+  - **Done when:** `QrPayloadTest` passes; **(manual, on device)** scanning the QR code on a CalTopo GeoPDF (on paper or on another screen) imports that map; scanning a QR code with plain text shows the text; with Wi-Fi and data off on a phone that has used the scanner before, scanning still works and the download fails with a clear message.
+
 Acceptance criteria for Phase 3:
 
-- Maps import from share, file picker, link and watched folder, and duplicates are caught.
+- Maps import from share, file picker, link, QR code and watched folder, and duplicates are caught.
 - The app keeps its own copy of every map.
 
 ## Phase 4: Rendering And Tiles
@@ -595,4 +611,4 @@ Acceptance criteria for Phase 9:
 - Enum `name` values in `Settings` are the stored format; do not rename them.
 - The live map never uses a MapLibre `SymbolLayer` (no glyph source).
 - Pinned versions: do not bump AGP, Compose, core-ktx, lifecycle or navigation past the Wingspan pins without moving to AGP 9 and `compileSdk 37` deliberately.
-- Deferred: OCG layer toggles, QR-code import, online basemaps, routes, AIS, tide data, iOS.
+- Deferred: OCG layer toggles, online basemaps, routes, AIS, tide data, iOS.
