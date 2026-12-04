@@ -759,7 +759,7 @@ Goal: a README, the safety screen, lint clean, and a device checklist.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; README links resolve.
 
-- [ ] **PT-9.2** Run lint and fix what matters (Commit: TBD)
+- [x] **PT-9.2** Run lint and fix what matters (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/build/reports/lint-results-debug.html after running lint
   - **Edit:** as needed
