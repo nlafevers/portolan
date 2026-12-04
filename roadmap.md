@@ -486,7 +486,7 @@ Goal: an imported map becomes a page pyramid once, and the map screen can fetch 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `TileMathTest` passes.
 
-- [ ] **PT-4.2** Render the page pyramid at import (Commit: TBD)
+- [x] **PT-4.2** Render the page pyramid at import (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/tiles/PagePyramid.kt, app/src/main/java/com/portolan/app/data/MapRepository.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/render/PageRenderer.kt, app/src/main/java/com/portolan/app/data/render/RenderQueue.kt, app/src/main/java/com/portolan/app/PortolanApplication.kt
