@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -54,6 +56,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -94,6 +97,7 @@ fun MapListScreen(
     val items by viewModel.items.collectAsStateWithLifecycle()
     val folderUri by viewModel.folderUri.collectAsStateWithLifecycle()
     val linkProgress by viewModel.linkProgress.collectAsStateWithLifecycle()
+    val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
 
@@ -160,22 +164,28 @@ fun MapListScreen(
         },
     ) { padding ->
         val list = items
-        when {
-            list == null -> Unit
-            list.isEmpty() -> EmptyState(Modifier.padding(padding), onAdd = { addMenuOpen = true })
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(list, key = { it.map.id }) { item ->
-                    MapCard(
-                        item = item,
-                        thumbnail = { viewModel.thumbnailFile(it) },
-                        onClick = { if (item.map.renderState == RenderState.READY) onOpenMap(item.map.id) },
-                        onRename = { renaming = item.map },
-                        onDelete = { deleting = item.map },
-                    )
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = viewModel::refresh,
+            modifier = Modifier.fillMaxSize().padding(padding),
+        ) {
+            when {
+                list == null -> Unit
+                list.isEmpty() -> EmptyState(Modifier, onAdd = { addMenuOpen = true })
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(list, key = { it.map.id }) { item ->
+                        MapCard(
+                            item = item,
+                            thumbnail = { viewModel.thumbnailFile(it) },
+                            onClick = { if (item.map.renderState == RenderState.READY) onOpenMap(item.map.id) },
+                            onRename = { renaming = item.map },
+                            onDelete = { deleting = item.map },
+                        )
+                    }
                 }
             }
         }
@@ -215,7 +225,8 @@ fun MapListScreen(
 @Composable
 private fun EmptyState(modifier: Modifier, onAdd: () -> Unit) {
     Column(
-        modifier = modifier.fillMaxSize().padding(32.dp),
+        // Scrollable so that pull-to-refresh also works on the empty list.
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
