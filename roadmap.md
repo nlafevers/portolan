@@ -412,7 +412,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** choosing a folder creates `Maps/`, `Tracks/`, `Overlays/` and `portolan-settings.json` in it, and changing a setting updates the JSON within a few seconds.
 
-- [x] **PT-3.4c** Scan the Portolan folder for maps (Commit: TBD)
+- [x] **PT-3.4c** Scan the Portolan folder for maps (Commit: 50d1532)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/importer/MapImporter.kt, app/src/main/java/com/portolan/app/data/storage/PortolanFolder.kt, app/src/main/java/com/portolan/app/data/MapRepository.kt, app/src/main/java/com/portolan/app/AppContainer.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/storage/FolderScanner.kt, app/src/main/java/com/portolan/app/ui/maps/MapListViewModel.kt, app/src/main/java/com/portolan/app/ui/maps/MapListScreen.kt
