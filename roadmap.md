@@ -531,7 +531,7 @@ Goal: open a map, see it instantly, and see yourself on it.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** a READY map opens at its extent, pans and zooms smoothly in airplane mode, is cropped at the neatline, and the Wild River QGIS GeoPDF lines up with a known landmark.
 
-- [x] **PT-5.2** Show the live position and center-on-me (Commit: TBD)
+- [x] **PT-5.2** Show the live position and center-on-me (Commit: b2a2914)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/location/LocationRepository.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapViewModel.kt, app/src/main/res/drawable/ic_crosshair.xml
