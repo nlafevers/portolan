@@ -30,7 +30,9 @@ class AppContainer(private val context: Context) {
     val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val database: PortolanDatabase by lazy {
-        Room.databaseBuilder(context, PortolanDatabase::class.java, "portolan.db").build()
+        Room.databaseBuilder(context, PortolanDatabase::class.java, "portolan.db")
+            .addMigrations(PortolanDatabase.MIGRATION_1_2)
+            .build()
     }
 
     val mapRepository: MapRepository by lazy {
