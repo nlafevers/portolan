@@ -310,7 +310,7 @@ Goal: pure-Kotlin code that turns a GeoPDF page into control points, a neatline 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `GeoPdfInspectorTest` passes.
 
-- [ ] **PT-2.6** Harden the inspector and cover the untested reader paths (Commit: TBD)
+- [x] **PT-2.6** Harden the inspector and cover the untested reader paths (Commit: a431351)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/geo/GeoPdfInspector.kt, app/src/main/java/com/portolan/app/domain/geo/LgiDictReader.kt, app/src/main/java/com/portolan/app/domain/pdf/PdfDocument.kt, app/src/main/java/com/portolan/app/domain/pdf/PdfException.kt, app/src/main/java/com/portolan/app/domain/pdf/ByteSource.kt, app/src/main/java/com/portolan/app/domain/geo/GeoReference.kt, app/src/test/java/com/portolan/app/domain/geo/Iso32000ReaderTest.kt, app/src/test/resources/fixtures/README.md
   - **Edit:** app/src/main/java/com/portolan/app/domain/geo/GeoPdfInspector.kt, app/src/test/java/com/portolan/app/domain/pdf/MiniPdf.kt, app/src/test/java/com/portolan/app/domain/pdf/PdfDocumentTest.kt, app/src/test/java/com/portolan/app/domain/geo/LgiDictReaderTest.kt, app/src/test/java/com/portolan/app/domain/geo/GeoPdfInspectorTest.kt
