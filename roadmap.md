@@ -92,7 +92,7 @@ bash -l -c 'cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTes
 
 Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit tests, using the pinned toolchain.
 
-- [ ] **PT-0.1** Install JDK 21 and the Android SDK in the sandbox and persist the environment (Commit: TBD)
+- [x] **PT-0.1** Install JDK 21 and the Android SDK in the sandbox and persist the environment (Commit: none, environment only)
   - **Repos:** none (environment only; nothing to commit)
   - **Read:** /etc/sandbox-persistent.sh
   - **Edit:** /etc/sandbox-persistent.sh, ~/.gradle/gradle.properties
