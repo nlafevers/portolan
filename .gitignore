@@ -1,0 +1,64 @@
+# Logs
+*.log
+
+# Databases and temporary files
+*.db
+*.db-shm
+*.db-wal
+
+# IDE/editor files
+.vscode/
+.idea/
+
+# AI files
+AGENTS.md
+GEMINI.md
+CLAUDE.md
+.agents/
+.claude/
+LLAMA.md
+MISTRAL.md
+MOSS.md
+PREDICTION.md
+QWEN.md
+ROUGE.md
+SANTACODER.md
+T5.md
+UL2.md
+.antigravitycli/
+
+
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Code coverage profiles and other test artifacts
+*.out
+coverage.*
+*.coverprofile
+profile.cov
+
+# Dependency directories (remove the comment below to include it)
+vendor/
+
+# Go workspace file
+go.work
+go.work.sum
+
+# env file
+.env
+
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+captures/
+.kotlin/
