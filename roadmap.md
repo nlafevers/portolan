@@ -720,7 +720,7 @@ Goal: night mode, touch lock, GPS interval, and quilting of adjacent sheets.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** with the lock on, rain-like taps and swipes do nothing, the dot keeps moving, and the volume-down double press unlocks.
 
-- [x] **PT-8.3** Add the GPS interval setting (Commit: TBD)
+- [x] **PT-8.3** Add the GPS interval setting (Commit: 11568a0)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/location/LocationRepository.kt, app/src/main/java/com/portolan/app/data/track/TrackingService.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/location/LocationRepository.kt, app/src/main/java/com/portolan/app/data/track/TrackingService.kt, app/src/main/java/com/portolan/app/ui/settings/SettingsScreen.kt
