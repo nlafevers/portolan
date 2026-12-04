@@ -93,6 +93,7 @@ fun MapListScreen(
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     val folderUri by viewModel.folderUri.collectAsStateWithLifecycle()
+    val linkProgress by viewModel.linkProgress.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
 
@@ -111,13 +112,18 @@ fun MapListScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Maps") },
-                actions = {
-                    IconButton(onClick = onOpenTracks) { Icon(Icons.Default.List, contentDescription = "Tracks") }
-                    IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
-                },
-            )
+            Column {
+                TopAppBar(
+                    title = { Text("Maps") },
+                    actions = {
+                        IconButton(onClick = onOpenTracks) { Icon(Icons.Default.List, contentDescription = "Tracks") }
+                        IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
+                    },
+                )
+                linkProgress?.let { progress ->
+                    LinkProgressBar(progress = progress, onCancel = viewModel::cancelLink)
+                }
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
@@ -324,6 +330,27 @@ private fun loadThumbnail(file: File, rotate: Int): ImageBitmap? {
         Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, Matrix().apply { postRotate(degrees.toFloat()) }, true)
     }
     return turned.asImageBitmap()
+}
+
+/** The link download's progress under the top bar; a negative [progress] means the size is unknown. */
+@Composable
+private fun LinkProgressBar(progress: Float, onCancel: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text("Downloading map…", style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(4.dp))
+            if (progress < 0f) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            } else {
+                LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        TextButton(onClick = onCancel) { Text("Cancel") }
+    }
 }
 
 @Composable

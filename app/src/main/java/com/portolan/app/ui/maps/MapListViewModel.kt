@@ -15,23 +15,29 @@ import com.portolan.app.PortolanApplication
 import com.portolan.app.data.MapRepository
 import com.portolan.app.data.db.MapEntity
 import com.portolan.app.data.importer.ImportResult
+import com.portolan.app.data.importer.LinkDownloader
 import com.portolan.app.data.importer.MapImporter
 import com.portolan.app.data.settings.SettingsRepository
 import com.portolan.app.domain.geo.GeoReference
 import com.portolan.app.domain.geo.LatLon
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 /** One row of the map list. */
@@ -41,6 +47,7 @@ class MapListViewModel(
     private val mapRepository: MapRepository,
     private val mapImporter: MapImporter,
     private val settingsRepository: SettingsRepository,
+    private val linkDownloader: LinkDownloader,
     /** The last known location, or null when unknown or not permitted. Called once. */
     private val lastLocation: suspend () -> LatLon?,
 ) : ViewModel() {
@@ -48,6 +55,8 @@ class MapListViewModel(
     private val location = MutableStateFlow<LatLon?>(null)
     private val georefCache = HashMap<String, Pair<String, GeoReference?>>()
     private val messageChannel = Channel<String>(Channel.BUFFERED)
+    private val _linkProgress = MutableStateFlow<Float?>(null)
+    private var linkJob: Job? = null
 
     /** One-off sentences for the snackbar. */
     val messages: Flow<String> = messageChannel.receiveAsFlow()
@@ -56,6 +65,13 @@ class MapListViewModel(
     val items: StateFlow<List<MapListItem>?> =
         combine(mapRepository.maps, location) { maps, here -> sort(maps, here) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * Progress of the running link download: null when none runs, 0..1 when the size is known,
+     * or [LinkDownloader.UNKNOWN_PROGRESS] (negative) when it is not. Stays at 1 while the
+     * downloaded file is imported.
+     */
+    val linkProgress: StateFlow<Float?> = _linkProgress.asStateFlow()
 
     /** The Portolan folder's tree URI, or null when none is chosen. */
     val folderUri: StateFlow<String?> =
@@ -77,21 +93,59 @@ class MapListViewModel(
     /** Imports a PDF from a share, a view intent or the file picker, and reports the result. */
     fun importUri(uri: Uri) {
         viewModelScope.launch {
-            val message = when (val result = mapImporter.importExternal(uri, null)) {
-                is ImportResult.Imported -> "Added ${mapRepository.get(result.id)?.title ?: "the map"}"
-                is ImportResult.Duplicate -> "Already in your maps"
-                ImportResult.NotGeoreferenced -> ImportResult.NotGeoreferenced.MESSAGE
-                is ImportResult.Unsupported -> result.reason
-                is ImportResult.Failed -> result.message
-            }
-            messageChannel.send(message)
+            messageChannel.send(messageFor(mapImporter.importExternal(uri, null)))
         }
     }
 
-    /** Imports a PDF from a web link. A stub until link downloads are added. */
-    @Suppress("UNUSED_PARAMETER")
+    /**
+     * Downloads the PDF at an HTTPS [url], imports it, deletes the download and reports the
+     * result. Progress is in [linkProgress]; [cancelLink] stops it. One link at a time.
+     */
     fun importLink(url: String) {
-        messageChannel.trySend("Links are not set up yet")
+        if (linkJob?.isActive == true) {
+            messageChannel.trySend("A link is already downloading.")
+            return
+        }
+        _linkProgress.value = 0f
+        linkJob = viewModelScope.launch {
+            var file: File? = null
+            try {
+                val fileUri = withContext(Dispatchers.IO) {
+                    linkDownloader.download(url) { _linkProgress.value = it }
+                }
+                file = fileUri.path?.let(::File)
+                _linkProgress.value = 1f
+                val name = Uri.parse(url.trim()).lastPathSegment?.takeIf { it.isNotBlank() } ?: "Map"
+                messageChannel.send(messageFor(mapImporter.importExternal(fileUri, name)))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: LinkDownloader.DownloadException) {
+                messageChannel.send(e.message ?: "The map could not be downloaded.")
+            } catch (_: Exception) {
+                messageChannel.send("The map could not be downloaded.")
+            } finally {
+                file?.let { f -> withContext(NonCancellable + Dispatchers.IO) { f.delete() } }
+                if (linkJob === coroutineContext[Job]) _linkProgress.value = null
+            }
+        }
+    }
+
+    /** Cancels the running link download; the downloader deletes the partial file. */
+    fun cancelLink() {
+        val job = linkJob ?: return
+        if (job.isActive) {
+            job.cancel()
+            messageChannel.trySend("Download cancelled.")
+        }
+        _linkProgress.value = null
+    }
+
+    private suspend fun messageFor(result: ImportResult): String = when (result) {
+        is ImportResult.Imported -> "Added ${mapRepository.get(result.id)?.title ?: "the map"}"
+        is ImportResult.Duplicate -> "Already in your maps"
+        ImportResult.NotGeoreferenced -> ImportResult.NotGeoreferenced.MESSAGE
+        is ImportResult.Unsupported -> result.reason
+        is ImportResult.Failed -> result.message
     }
 
     fun rename(id: String, title: String) {
@@ -155,6 +209,7 @@ class MapListViewModel(
                     mapRepository = container.mapRepository,
                     mapImporter = container.mapImporter,
                     settingsRepository = container.settingsRepository,
+                    linkDownloader = LinkDownloader(app.cacheDir),
                     lastLocation = { lastKnownLocation(app) },
                 )
             }
