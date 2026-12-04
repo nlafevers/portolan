@@ -443,7 +443,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** a link to a web page that links to a PDF imports that PDF; a link to a page with no PDF link shows the web-page message.
 
-- [x] **PT-3.5c** Add the Google code scanner dependency and wrapper (Commit: TBD)
+- [x] **PT-3.5c** Add the Google code scanner dependency and wrapper (Commit: f4da676)
   - **Repos:** portolan
   - **Read:** gradle/libs.versions.toml, app/build.gradle.kts
   - **Edit:** gradle/libs.versions.toml, app/build.gradle.kts, app/src/main/AndroidManifest.xml, app/src/main/java/com/portolan/app/data/importer/QrScanner.kt
