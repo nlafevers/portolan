@@ -7,10 +7,13 @@ import androidx.room.Room
 import com.portolan.app.data.MapRepository
 import com.portolan.app.data.db.PortolanDatabase
 import com.portolan.app.data.importer.MapImporter
+import com.portolan.app.data.render.TileMaker
+import com.portolan.app.data.render.TileServer
 import com.portolan.app.data.settings.SettingsRepository
 import com.portolan.app.data.settings.settingsDataStore
 import com.portolan.app.data.storage.PortolanFolder
 import com.portolan.app.data.storage.SettingsMirror
+import fi.iki.elonen.NanoHTTPD
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,6 +40,19 @@ class AppContainer(private val context: Context) {
 
     val settingsMirror: SettingsMirror by lazy {
         SettingsMirror(context, settingsRepository, ::portolanFolder)
+    }
+
+    /** Makes and caches the map's Web Mercator tiles. */
+    val tileMaker: TileMaker by lazy { TileMaker(mapRepository::mapDir) }
+
+    /**
+     * The loopback tile server, started (daemon threads) on first use; read
+     * [TileServer.baseUrl] for the tile URL prefix.
+     */
+    val tileServer: TileServer by lazy {
+        TileServer(tileMaker, mapRepository::get).apply {
+            start(NanoHTTPD.SOCKET_READ_TIMEOUT, true)
+        }
     }
 
     init {
