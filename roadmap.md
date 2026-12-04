@@ -92,7 +92,7 @@ bash -l -c 'cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTes
 
 Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit tests, using Wingspan's toolchain.
 
-- [ ] **PT-0.1** Check the toolchain installed for Wingspan (Commit: none — environment only)
+- [x] **PT-0.1** Check the toolchain installed for Wingspan (Commit: none — environment only)
   - **Repos:** none
   - **Read:** /etc/sandbox-persistent.sh, /home/nathan/wingspan/roadmap.md (step WS-0.1)
   - **Edit:** none, unless a check fails
@@ -102,7 +102,7 @@ Goal: the sandbox builds an empty Compose app called Portolan and runs JVM unit 
   - **Verify:** `bash -l -c 'java -version 2>&1 | grep -v "Picked up" | head -1; echo JAVA_HOME=$JAVA_HOME; which sdkmanager; sdkmanager --list_installed 2>/dev/null | grep -E "platforms[;/]android-36|build-tools[;/]36.0.0|platform-tools"'`
   - **Done when:** Java 21, `JAVA_HOME`, `sdkmanager` on the path and the three SDK packages are all present.
 
-- [ ] **PT-0.2** Create the Gradle wrapper, root build files, version catalog and gitignore (Commit: TBD)
+- [x] **PT-0.2** Create the Gradle wrapper, root build files, version catalog and gitignore (Commit: TBD)
   - **Repos:** portolan
   - **Read:** /home/nathan/wingspan/settings.gradle.kts, /home/nathan/wingspan/build.gradle.kts, /home/nathan/wingspan/gradle.properties, /home/nathan/wingspan/gradle/libs.versions.toml, /home/nathan/wingspan/.gitignore
   - **Edit:** gradlew, gradlew.bat, gradle/wrapper/gradle-wrapper.jar, gradle/wrapper/gradle-wrapper.properties, settings.gradle.kts, build.gradle.kts, gradle.properties, gradle/libs.versions.toml, .gitignore
