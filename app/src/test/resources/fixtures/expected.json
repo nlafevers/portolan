@@ -1,0 +1,458 @@
+{
+  "iso32000_utm19.pdf": {
+    "encoding": "ISO32000",
+    "sourceEpsg": 26919,
+    "pageWidthPt": 300,
+    "pageHeightPt": 400,
+    "marginPt": 0,
+    "points": [
+      {
+        "pageX": 0,
+        "pageY": 400,
+        "lat": 44.32095854,
+        "lon": -71.25730332
+      },
+      {
+        "pageX": 300,
+        "pageY": 400,
+        "lat": 44.32452028,
+        "lon": -71.0693221
+      },
+      {
+        "pageX": 300,
+        "pageY": 0,
+        "lat": 44.14457479,
+        "lon": -71.06302313
+      },
+      {
+        "pageX": 0,
+        "pageY": 0,
+        "lat": 44.1410352,
+        "lon": -71.25043327
+      },
+      {
+        "pageX": 150.0,
+        "pageY": 200.0,
+        "lat": 44.23281153,
+        "lon": -71.1600171
+      },
+      {
+        "pageX": 75,
+        "pageY": 100,
+        "lat": 44.18693177,
+        "lon": -71.20525993
+      }
+    ]
+  },
+  "ogcbp_utm19.pdf": {
+    "encoding": "OGC_BP",
+    "sourceEpsg": 26919,
+    "pageWidthPt": 300,
+    "pageHeightPt": 400,
+    "marginPt": 0,
+    "points": [
+      {
+        "pageX": 0,
+        "pageY": 400,
+        "lat": 44.32095854,
+        "lon": -71.25730332
+      },
+      {
+        "pageX": 300,
+        "pageY": 400,
+        "lat": 44.32452028,
+        "lon": -71.0693221
+      },
+      {
+        "pageX": 300,
+        "pageY": 0,
+        "lat": 44.14457479,
+        "lon": -71.06302313
+      },
+      {
+        "pageX": 0,
+        "pageY": 0,
+        "lat": 44.1410352,
+        "lon": -71.25043327
+      },
+      {
+        "pageX": 150.0,
+        "pageY": 200.0,
+        "lat": 44.23281153,
+        "lon": -71.1600171
+      },
+      {
+        "pageX": 75,
+        "pageY": 100,
+        "lat": 44.18693177,
+        "lon": -71.20525993
+      }
+    ]
+  },
+  "both_utm19.pdf": {
+    "encoding": "BOTH",
+    "sourceEpsg": 26919,
+    "pageWidthPt": 300,
+    "pageHeightPt": 400,
+    "marginPt": 0,
+    "points": [
+      {
+        "pageX": 0,
+        "pageY": 400,
+        "lat": 44.32095854,
+        "lon": -71.25730332
+      },
+      {
+        "pageX": 300,
+        "pageY": 400,
+        "lat": 44.32452028,
+        "lon": -71.0693221
+      },
+      {
+        "pageX": 300,
+        "pageY": 0,
+        "lat": 44.14457479,
+        "lon": -71.06302313
+      },
+      {
+        "pageX": 0,
+        "pageY": 0,
+        "lat": 44.1410352,
+        "lon": -71.25043327
+      },
+      {
+        "pageX": 150.0,
+        "pageY": 200.0,
+        "lat": 44.23281153,
+        "lon": -71.1600171
+      },
+      {
+        "pageX": 75,
+        "pageY": 100,
+        "lat": 44.18693177,
+        "lon": -71.20525993
+      }
+    ]
+  },
+  "iso32000_utm19_margin.pdf": {
+    "encoding": "ISO32000",
+    "sourceEpsg": 26919,
+    "pageWidthPt": 372,
+    "pageHeightPt": 472,
+    "marginPt": 36,
+    "points": [
+      {
+        "pageX": 36,
+        "pageY": 436,
+        "lat": 44.32095854,
+        "lon": -71.25730332
+      },
+      {
+        "pageX": 336,
+        "pageY": 436,
+        "lat": 44.32452028,
+        "lon": -71.0693221
+      },
+      {
+        "pageX": 336,
+        "pageY": 36,
+        "lat": 44.14457479,
+        "lon": -71.06302313
+      },
+      {
+        "pageX": 36,
+        "pageY": 36,
+        "lat": 44.1410352,
+        "lon": -71.25043327
+      },
+      {
+        "pageX": 186.0,
+        "pageY": 236.0,
+        "lat": 44.23281153,
+        "lon": -71.1600171
+      },
+      {
+        "pageX": 111,
+        "pageY": 136,
+        "lat": 44.18693177,
+        "lon": -71.20525993
+      }
+    ]
+  },
+  "ogcbp_utm19_margin.pdf": {
+    "encoding": "OGC_BP",
+    "sourceEpsg": 26919,
+    "pageWidthPt": 372,
+    "pageHeightPt": 472,
+    "marginPt": 36,
+    "points": [
+      {
+        "pageX": 36,
+        "pageY": 436,
+        "lat": 44.32095854,
+        "lon": -71.25730332
+      },
+      {
+        "pageX": 336,
+        "pageY": 436,
+        "lat": 44.32452028,
+        "lon": -71.0693221
+      },
+      {
+        "pageX": 336,
+        "pageY": 36,
+        "lat": 44.14457479,
+        "lon": -71.06302313
+      },
+      {
+        "pageX": 36,
+        "pageY": 36,
+        "lat": 44.1410352,
+        "lon": -71.25043327
+      },
+      {
+        "pageX": 186.0,
+        "pageY": 236.0,
+        "lat": 44.23281153,
+        "lon": -71.1600171
+      },
+      {
+        "pageX": 111,
+        "pageY": 136,
+        "lat": 44.18693177,
+        "lon": -71.20525993
+      }
+    ]
+  },
+  "ogcbp_nad27.pdf": {
+    "encoding": "OGC_BP",
+    "sourceEpsg": 26719,
+    "pageWidthPt": 300,
+    "pageHeightPt": 400,
+    "marginPt": 0,
+    "points": [
+      {
+        "pageX": 0,
+        "pageY": 400,
+        "lat": 44.3229873,
+        "lon": -71.25692911
+      },
+      {
+        "pageX": 300,
+        "pageY": 400,
+        "lat": 44.32654856,
+        "lon": -71.0689406
+      },
+      {
+        "pageX": 300,
+        "pageY": 0,
+        "lat": 44.14660234,
+        "lon": -71.06264233
+      },
+      {
+        "pageX": 0,
+        "pageY": 0,
+        "lat": 44.14306324,
+        "lon": -71.2500597
+      },
+      {
+        "pageX": 150.0,
+        "pageY": 200.0,
+        "lat": 44.23483969,
+        "lon": -71.15963958
+      },
+      {
+        "pageX": 75,
+        "pageY": 100,
+        "lat": 44.18895987,
+        "lon": -71.20488439
+      }
+    ]
+  },
+  "iso32000_geographic.pdf": {
+    "encoding": "ISO32000",
+    "sourceEpsg": 4326,
+    "pageWidthPt": 300,
+    "pageHeightPt": 400,
+    "marginPt": 0,
+    "points": [
+      {
+        "pageX": 0,
+        "pageY": 400,
+        "lat": 44.35,
+        "lon": -71.3
+      },
+      {
+        "pageX": 300,
+        "pageY": 400,
+        "lat": 44.35,
+        "lon": -71.12
+      },
+      {
+        "pageX": 300,
+        "pageY": 0,
+        "lat": 44.11,
+        "lon": -71.12
+      },
+      {
+        "pageX": 0,
+        "pageY": 0,
+        "lat": 44.11,
+        "lon": -71.3
+      },
+      {
+        "pageX": 150.0,
+        "pageY": 200.0,
+        "lat": 44.23,
+        "lon": -71.21
+      },
+      {
+        "pageX": 75,
+        "pageY": 100,
+        "lat": 44.17,
+        "lon": -71.255
+      }
+    ]
+  },
+  "iso32000_mercator.pdf": {
+    "encoding": "ISO32000",
+    "sourceEpsg": 3395,
+    "pageWidthPt": 300,
+    "pageHeightPt": 400,
+    "marginPt": 0,
+    "points": [
+      {
+        "pageX": 0,
+        "pageY": 400,
+        "lat": 44.35073326,
+        "lon": -71.23640203
+      },
+      {
+        "pageX": 300,
+        "pageY": 400,
+        "lat": 44.35073326,
+        "lon": -71.10165474
+      },
+      {
+        "pageX": 300,
+        "pageY": 0,
+        "lat": 44.22167539,
+        "lon": -71.10165474
+      },
+      {
+        "pageX": 0,
+        "pageY": 0,
+        "lat": 44.22167539,
+        "lon": -71.23640203
+      },
+      {
+        "pageX": 150.0,
+        "pageY": 200.0,
+        "lat": 44.28624001,
+        "lon": -71.16902838
+      },
+      {
+        "pageX": 75,
+        "pageY": 100,
+        "lat": 44.25396662,
+        "lon": -71.20271521
+      }
+    ]
+  },
+  "iso32000_utm19_objstm.pdf": {
+    "encoding": "ISO32000",
+    "sourceEpsg": 26919,
+    "pageWidthPt": 300,
+    "pageHeightPt": 400,
+    "marginPt": 0,
+    "points": [
+      {
+        "pageX": 0,
+        "pageY": 400,
+        "lat": 44.32095854,
+        "lon": -71.25730332
+      },
+      {
+        "pageX": 300,
+        "pageY": 400,
+        "lat": 44.32452028,
+        "lon": -71.0693221
+      },
+      {
+        "pageX": 300,
+        "pageY": 0,
+        "lat": 44.14457479,
+        "lon": -71.06302313
+      },
+      {
+        "pageX": 0,
+        "pageY": 0,
+        "lat": 44.1410352,
+        "lon": -71.25043327
+      },
+      {
+        "pageX": 150.0,
+        "pageY": 200.0,
+        "lat": 44.23281153,
+        "lon": -71.1600171
+      },
+      {
+        "pageX": 75,
+        "pageY": 100,
+        "lat": 44.18693177,
+        "lon": -71.20525993
+      }
+    ],
+    "note": "same as iso32000_utm19.pdf, rewritten by qpdf with an xref stream and object streams"
+  },
+  "iso32000_utm19_rotate90.pdf": {
+    "encoding": "ISO32000",
+    "sourceEpsg": 26919,
+    "pageWidthPt": 300,
+    "pageHeightPt": 400,
+    "marginPt": 0,
+    "points": [
+      {
+        "pageX": 0,
+        "pageY": 400,
+        "lat": 44.32095854,
+        "lon": -71.25730332
+      },
+      {
+        "pageX": 300,
+        "pageY": 400,
+        "lat": 44.32452028,
+        "lon": -71.0693221
+      },
+      {
+        "pageX": 300,
+        "pageY": 0,
+        "lat": 44.14457479,
+        "lon": -71.06302313
+      },
+      {
+        "pageX": 0,
+        "pageY": 0,
+        "lat": 44.1410352,
+        "lon": -71.25043327
+      },
+      {
+        "pageX": 150.0,
+        "pageY": 200.0,
+        "lat": 44.23281153,
+        "lon": -71.1600171
+      },
+      {
+        "pageX": 75,
+        "pageY": 100,
+        "lat": 44.18693177,
+        "lon": -71.20525993
+      }
+    ],
+    "note": "same as iso32000_utm19.pdf with /Rotate 90 on the page; pageX/pageY are unrotated PDF user space"
+  },
+  "not_georeferenced.pdf": {
+    "encoding": "NONE",
+    "note": "plain PDF, no VP or LGIDict: the parser must report 'not georeferenced'"
+  }
+}
