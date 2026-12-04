@@ -22,6 +22,7 @@ import com.portolan.app.domain.geo.GeoReference
 import com.portolan.app.domain.geo.LatLon
 import com.portolan.app.domain.nav.CogSmoother
 import com.portolan.app.domain.nav.CourseOverGround
+import com.portolan.app.domain.tiles.Quilt
 import com.portolan.app.domain.tiles.TileMath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
@@ -63,7 +65,11 @@ sealed interface MapUiState {
     ) : MapUiState
 }
 
+/** A READY map that can be quilted with the opened one: its title, raster and footprint. */
+data class QuiltLayer(val title: String, val layer: MapLayerSpec, val footprint: List<LatLon>)
+
 class MapViewModel(
+    /** The map this screen was opened on (the route's id); see [openedId] for the one shown on top. */
     val mapId: String,
     private val mapRepository: MapRepository,
     private val settingsRepository: SettingsRepository,
@@ -73,8 +79,19 @@ class MapViewModel(
     private val declinationProvider: DeclinationProvider = AndroidDeclination,
 ) : ViewModel() {
 
+    @Volatile
     private var baseUrl: String? = null
-    private var lastOpenedSet = false
+    private var lastOpenedId: String? = null
+
+    private val _openedId = MutableStateFlow(mapId)
+
+    /** The opened map: the one on top, in the title bar and in [state]. Starts as [mapId]. */
+    val openedId: StateFlow<String> = _openedId.asStateFlow()
+
+    /** Makes map [id] the opened one, for "Switch to <title>"; the camera stays where it is. */
+    fun openMap(id: String) {
+        _openedId.value = id
+    }
 
     /** The camera when the map view was last taken down, or null before the first fit. */
     var camera: CameraState? = null
@@ -158,12 +175,76 @@ class MapViewModel(
             )
         }
 
-    val state: StateFlow<MapUiState> = combine(
-        mapRepository.maps.map { list -> list.firstOrNull { it.id == mapId } }.distinctUntilChanged(),
-        settingsRepository.settings.map { it.crop }.distinctUntilChanged(),
-    ) { map, crop -> stateFor(map, crop) }
-        .onEach { if (it is MapUiState.Ready || it is MapUiState.Unavailable) markOpened() }
+    private val crop: Flow<Boolean> = settingsRepository.settings.map { it.crop }.distinctUntilChanged()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val state: StateFlow<MapUiState> = _openedId
+        .flatMapLatest { id ->
+            combine(
+                mapRepository.maps.map { list -> list.firstOrNull { it.id == id } }.distinctUntilChanged(),
+                crop,
+            ) { map, crop -> id to stateFor(map, crop) }
+        }
+        .onEach { (id, s) -> if (s is MapUiState.Ready || s is MapUiState.Unavailable) markOpened(id) }
+        .map { it.second }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapUiState.Loading)
+
+    /**
+     * Every READY map whose georeferencing can be read, for quilting and the switch offer. Only
+     * changes when a map becomes ready, changes or goes, not on render progress.
+     */
+    val quiltMaps: StateFlow<List<QuiltLayer>> = combine(
+        mapRepository.maps
+            .map { list -> list.filter { it.renderState == RenderState.READY } }
+            .distinctUntilChanged { a, b -> a.map(::quiltKey) == b.map(::quiltKey) },
+        crop,
+    ) { maps, crop -> maps.mapNotNull { quiltLayerFor(it, crop) } }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * The map to offer with "Switch to <title>": while the position is off the opened map and on
+     * another READY map, the largest-scale such map; otherwise null.
+     */
+    val switchOffer: StateFlow<QuiltLayer?> = combine(_fix, quiltMaps, _openedId) { f, maps, opened ->
+        f ?: return@combine null
+        val id = Quilt.switchTarget(
+            maps.map { Quilt.Sheet(it.layer.id, it.footprint) },
+            opened,
+            LatLon(f.latitude, f.longitude),
+        )
+        maps.firstOrNull { it.layer.id == id }
+    }
+        .flowOn(Dispatchers.Default)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private fun quiltKey(m: MapEntity) = listOf(m.id, m.title, m.georefJson, m.level0Scale)
+
+    private suspend fun quiltLayerFor(map: MapEntity, crop: Boolean): QuiltLayer? {
+        val geo = runCatching { json.decodeFromString(GeoReference.serializer(), map.georefJson) }.getOrNull()
+            ?: return null
+        val footprint = geo.footprint()
+        if (footprint.size < 3) return null
+        val url = baseUrl ?: withContext(Dispatchers.IO) { tileBaseUrl() }.also { baseUrl = it }
+        val minZoom = TileMath.minZoomFor(geo)
+        return QuiltLayer(
+            title = map.title,
+            layer = MapLayerSpec(
+                id = map.id,
+                tileUrl = tileUrl(url, map.id, crop),
+                bounds = GeoBounds(
+                    west = footprint.minOf { it.lon },
+                    south = footprint.minOf { it.lat },
+                    east = footprint.maxOf { it.lon },
+                    north = footprint.maxOf { it.lat },
+                ),
+                minZoom = minZoom,
+                maxZoom = TileMath.maxZoomFor(geo, map.level0Scale).coerceAtLeast(minZoom),
+            ),
+            footprint = footprint,
+        )
+    }
 
     private suspend fun stateFor(map: MapEntity?, crop: Boolean): MapUiState {
         if (map == null) return MapUiState.Unavailable("Map", "This map is no longer in the library.")
@@ -171,47 +252,32 @@ class MapViewModel(
             RenderState.PENDING, RenderState.RENDERING -> MapUiState.Rendering(map.title, map.renderProgress)
             RenderState.FAILED -> MapUiState.Unavailable(map.title, map.error ?: "This map could not be rendered.")
             RenderState.READY -> withContext(Dispatchers.Default) {
-                val geo = runCatching { json.decodeFromString(GeoReference.serializer(), map.georefJson) }.getOrNull()
+                val q = quiltLayerFor(map, crop)
                     ?: return@withContext MapUiState.Unavailable(map.title, "This map's georeferencing could not be read.")
-                val url = baseUrl ?: withContext(Dispatchers.IO) { tileBaseUrl() }.also { baseUrl = it }
-                val footprint = geo.footprint()
-                val extent = GeoBounds(
-                    west = footprint.minOf { it.lon },
-                    south = footprint.minOf { it.lat },
-                    east = footprint.maxOf { it.lon },
-                    north = footprint.maxOf { it.lat },
-                )
-                val minZoom = TileMath.minZoomFor(geo)
-                val maxZoom = TileMath.maxZoomFor(geo, map.level0Scale).coerceAtLeast(minZoom)
                 MapUiState.Ready(
                     title = map.title,
-                    layer = MapLayerSpec(
-                        id = map.id,
-                        tileUrl = tileUrl(url, map.id, crop),
-                        bounds = extent,
-                        minZoom = minZoom,
-                        maxZoom = maxZoom,
-                    ),
-                    extent = extent,
-                    footprint = footprint,
-                    minZoom = minZoom,
-                    maxZoom = maxZoom,
+                    layer = q.layer,
+                    extent = q.layer.bounds,
+                    footprint = q.footprint,
+                    minZoom = q.layer.minZoom,
+                    maxZoom = q.layer.maxZoom,
                 )
             }
         }
     }
 
     /**
-     * Sets the map's `lastOpenedMs` once per visit. Waits until the map is not being rendered,
-     * because the renderer writes whole rows and must not have its state overwritten by this one.
+     * Sets map [id]'s `lastOpenedMs` once each time it becomes the opened map. Waits until the map
+     * is not being rendered, because the renderer writes whole rows and must not have its state
+     * overwritten by this one.
      */
-    private fun markOpened() {
-        if (lastOpenedSet) return
-        lastOpenedSet = true
+    private fun markOpened(id: String) {
+        if (lastOpenedId == id) return
+        lastOpenedId = id
         viewModelScope.launch {
-            val current = mapRepository.get(mapId) ?: return@launch
+            val current = mapRepository.get(id) ?: return@launch
             if (current.renderState == RenderState.PENDING || current.renderState == RenderState.RENDERING) {
-                lastOpenedSet = false
+                if (lastOpenedId == id) lastOpenedId = null
                 return@launch
             }
             mapRepository.update(current.copy(lastOpenedMs = System.currentTimeMillis()))

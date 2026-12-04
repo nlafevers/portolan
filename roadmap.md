@@ -728,7 +728,7 @@ Goal: night mode, touch lock, GPS interval, and quilting of adjacent sheets.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** at 30 s, an all-day hike uses noticeably less battery than at 1 s.
 
-- [ ] **PT-8.4** Quilt adjacent sheets and offer to switch (Commit: TBD)
+- [x] **PT-8.4** Quilt adjacent sheets and offer to switch (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/data/MapRepository.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/map/MapViewModel.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/domain/tiles/Quilt.kt, app/src/test/java/com/portolan/app/domain/tiles/QuiltTest.kt

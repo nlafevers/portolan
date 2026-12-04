@@ -37,6 +37,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -81,9 +86,11 @@ import com.portolan.app.data.track.TrackingService
 import com.portolan.app.domain.geo.LatLon
 import com.portolan.app.domain.nav.CogVector
 import com.portolan.app.domain.nav.CoordinateFormat
+import com.portolan.app.domain.tiles.Quilt
 import com.portolan.app.ui.tracks.OverlayVisibility
 import com.portolan.app.ui.tracks.TrackSelection
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /** The `map/{id}` screen: one map on a MapLibre view, with a top bar. */
@@ -184,7 +191,7 @@ fun MapScreen(
                                     text = { Text("Full sheet") },
                                     onClick = {
                                         menuOpen = false
-                                        onOpenSheet(viewModel.mapId)
+                                        onOpenSheet(viewModel.openedId.value)
                                     },
                                 )
                                 // Switches the tile URL's crop value through the saved setting.
@@ -348,7 +355,29 @@ private fun MapContent(
         }
     }
 
-    LaunchedEffect(controller, state.layer) { controller.showMaps(listOf(state.layer)) }
+    // Bumped on every camera move, for the off-map arrow and quilting.
+    val cameraTick = remember { mutableIntStateOf(0) }
+    DisposableEffect(controller) {
+        controller.onCameraChange = { cameraTick.intValue++ }
+        onDispose { controller.onCameraChange = null }
+    }
+
+    // Quilting: with the setting on, every READY map in view is drawn, re-chosen each time the
+    // camera comes to rest (a short quiet spell after the last move); off, only the opened map.
+    val quiltMaps by viewModel.quiltMaps.collectAsState()
+    val density = LocalDensity.current.density
+    LaunchedEffect(controller, settings.quilting, quiltMaps, state.layer) {
+        if (!settings.quilting) {
+            controller.showMaps(listOf(state.layer))
+            return@LaunchedEffect
+        }
+        var first = true
+        snapshotFlow { cameraTick.intValue }.collectLatest {
+            if (!first) delay(QUILT_IDLE_MS)
+            first = false
+            controller.showMaps(quiltFor(controller, quiltMaps, state.layer, density))
+        }
+    }
     LaunchedEffect(controller, settings.nightMode) { controller.setNightMode(settings.nightMode) }
     // Showing the map together with a far-away position may need to zoom out past the map's
     // own minimum zoom; once asked for, that limit is lifted for this visit.
@@ -361,13 +390,6 @@ private fun MapContent(
         // the camera the user left.
         val saved = viewModel.camera
         if (saved != null) controller.setCamera(saved) else controller.fitBounds(state.extent, paddingPx)
-    }
-
-    // Bumped on every camera move, for the off-map arrow.
-    val cameraTick = remember { mutableIntStateOf(0) }
-    DisposableEffect(controller) {
-        controller.onCameraChange = { cameraTick.intValue++ }
-        onDispose { controller.onCameraChange = null }
     }
 
     // Any pan gesture turns follow mode off.
@@ -449,6 +471,25 @@ private fun MapContent(
     }
     LaunchedEffect(controller, navTarget) { controller.showTarget(navTarget?.lat, navTarget?.lon) }
 
+    // "Switch to <title>" while the position is off the opened map and on another READY map. A
+    // dismissed offer is not made again until the offered map changes; the camera never moves.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val switchOffer by viewModel.switchOffer.collectAsState()
+    var dismissedOffer by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(switchOffer?.layer?.id, dismissedOffer) {
+        val offer = switchOffer?.takeIf { it.layer.id != dismissedOffer } ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = "Switch to ${offer.title}",
+            actionLabel = "Switch",
+            withDismissAction = true,
+            duration = SnackbarDuration.Indefinite,
+        )
+        when (result) {
+            SnackbarResult.ActionPerformed -> viewModel.openMap(offer.layer.id)
+            SnackbarResult.Dismissed -> dismissedOffer = offer.layer.id
+        }
+    }
+
     // Keep the screen on while the map is visible, when the setting asks for it.
     val view = LocalView.current
     DisposableEffect(view, keepScreenOn) {
@@ -518,6 +559,11 @@ private fun MapContent(
                     contentDescription = if (recording) "Stop recording the track" else "Record a track",
                 )
             }
+            // Above the two bottom buttons (16 dp margin + 56 dp button).
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp),
+            )
             Column(
                 modifier = Modifier.align(Alignment.TopEnd).fillMaxWidth(),
                 horizontalAlignment = Alignment.End,
@@ -601,6 +647,31 @@ private fun MapContent(
     }
 }
 
+/**
+ * The map rasters to show for the current camera, bottom to top: the READY maps in view in
+ * [Quilt.order], with [opened] (the opened map's own layer) always on top. Only [opened] before
+ * the map view is ready.
+ */
+private fun quiltFor(
+    controller: MapController,
+    maps: List<QuiltLayer>,
+    opened: MapLayerSpec,
+    density: Float,
+): List<MapLayerSpec> {
+    val camera = controller.camera() ?: return listOf(opened)
+    val view = controller.mapView
+    if (view.width == 0 || view.height == 0) return listOf(opened)
+    val bounds = Quilt.viewBounds(
+        camera.lat, camera.lon, camera.zoom,
+        view.width / density.toDouble(), view.height / density.toDouble(),
+    )
+    val byId = maps.associateBy { it.layer.id }
+    val below = Quilt.order(maps.map { Quilt.Sheet(it.layer.id, it.footprint) }, opened.id, bounds)
+        .filter { it != opened.id }
+        .mapNotNull { byId[it]?.layer }
+    return below + opened
+}
+
 /** A small chip over the map's top-right corner, readable on any map colour. */
 @Composable
 private fun MapChip(label: String, description: String, onClick: () -> Unit) {
@@ -658,6 +729,9 @@ private fun ageMs(fix: Location): Long =
     (SystemClock.elapsedRealtimeNanos() - fix.elapsedRealtimeNanos) / 1_000_000
 
 private const val STALE_MS = 10_000L
+
+/** How long the camera must rest before the quilt is chosen again. */
+private const val QUILT_IDLE_MS = 300L
 
 /** The record button's red: the dot when idle, the whole button while recording. */
 private val RECORD_RED = Color(0xFFD32F2F)
