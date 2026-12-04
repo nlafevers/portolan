@@ -16,6 +16,7 @@ import com.portolan.app.data.settings.settingsDataStore
 import com.portolan.app.data.storage.FolderScanner
 import com.portolan.app.data.storage.PortolanFolder
 import com.portolan.app.data.storage.SettingsMirror
+import com.portolan.app.data.track.TrackRecorder
 import fi.iki.elonen.NanoHTTPD
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +54,11 @@ class AppContainer(private val context: Context) {
     /** Scans the Portolan folder's `Maps/` (used by Settings after a folder change). */
     val folderScanner: FolderScanner by lazy {
         FolderScanner(::portolanFolder, mapImporter, mapRepository, context.settingsDataStore)
+    }
+
+    /** Records tracks; driven by `TrackingService`, observed by the map. */
+    val trackRecorder: TrackRecorder by lazy {
+        TrackRecorder(context, database.trackDao(), ::portolanFolder)
     }
 
     /** Makes and caches the map's Web Mercator tiles. */
