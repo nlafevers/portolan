@@ -299,7 +299,7 @@ Goal: pure-Kotlin code that turns a GeoPDF page into control points, a neatline 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `LgiDictReaderTest` passes.
 
-- [ ] **PT-2.5** Add the `GeoPdfInspector` facade (Commit: TBD)
+- [x] **PT-2.5** Add the `GeoPdfInspector` facade (Commit: b140ab9)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/geo/*.kt, app/src/main/java/com/portolan/app/domain/pdf/PdfDocument.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/geo/GeoPdfInspector.kt, app/src/test/java/com/portolan/app/domain/geo/GeoPdfInspectorTest.kt
