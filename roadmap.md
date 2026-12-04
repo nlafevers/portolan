@@ -639,7 +639,7 @@ Acceptance criteria for Phase 6:
 
 Goal: one-button track recording that survives the screen turning off, GPX export, and GPX overlays.
 
-- [x] **PT-7.1a** Add the track and overlay tables (Commit: TBD)
+- [x] **PT-7.1a** Add the track and overlay tables (Commit: a977c37)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/db/PortolanDatabase.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/db/TrackEntity.kt, app/src/main/java/com/portolan/app/data/db/TrackPointEntity.kt, app/src/main/java/com/portolan/app/data/db/OverlayEntity.kt, app/src/main/java/com/portolan/app/data/db/TrackDao.kt, app/src/main/java/com/portolan/app/data/db/PortolanDatabase.kt
