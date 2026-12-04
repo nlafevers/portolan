@@ -2,15 +2,20 @@ package com.portolan.app.domain.geo
 
 import com.portolan.app.Fixtures
 import com.portolan.app.domain.pdf.ByteArraySource
+import com.portolan.app.domain.pdf.ByteSource
+import com.portolan.app.domain.pdf.MiniPdf
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
+import kotlin.random.Random
 
 class GeoPdfInspectorTest {
 
@@ -87,6 +92,93 @@ class GeoPdfInspectorTest {
     @Test
     fun notGeoreferenced() {
         assertSame(InspectResult.NotGeoreferenced, inspect("not_georeferenced.pdf"))
+    }
+
+    // ---- bad and unsupported input ---------------------------------------------------
+
+    /** A [ByteArraySource] that records whether it was closed. */
+    private class TrackingSource(bytes: ByteArray) : ByteSource {
+        private val inner = ByteArraySource(bytes)
+        var closed = false
+        override val size: Long get() = inner.size
+        override fun read(offset: Long, length: Int): ByteArray = inner.read(offset, length)
+        override fun close() {
+            closed = true
+        }
+    }
+
+    private fun inspectBytes(bytes: ByteArray): InspectResult {
+        val source = TrackingSource(bytes)
+        val result = GeoPdfInspector.inspect(source)
+        assertTrue("source not closed for $result", source.closed)
+        return result
+    }
+
+    private val unreadable = InspectResult.Unreadable("This file isn't a readable PDF.")
+
+    @Test
+    fun encryptedIsUnsupported() {
+        val bytes = MiniPdf.onePage()
+            .obj(4, "<< /Filter /Standard /V 1 /R 2 /O (x) /U (y) /P -4 >>")
+            .trailer("Encrypt", "4 0 R")
+            .build()
+        assertEquals(InspectResult.Unsupported("This PDF is encrypted."), inspectBytes(bytes))
+    }
+
+    @Test
+    fun randomBytesAreUnreadable() {
+        val random = Random(42)
+        for (size in listOf(1, 100, 5000, 300_000)) {
+            assertEquals("size $size", unreadable, inspectBytes(random.nextBytes(size)))
+        }
+    }
+
+    @Test
+    fun emptyFileIsUnreadable() {
+        assertEquals(unreadable, inspectBytes(ByteArray(0)))
+    }
+
+    @Test
+    fun headerOnlyIsUnreadable() {
+        assertEquals(unreadable, inspectBytes("%PDF-1.7".toByteArray(Charsets.ISO_8859_1)))
+        assertEquals(unreadable, inspectBytes("%PDF-1.7\n".toByteArray(Charsets.ISO_8859_1)))
+    }
+
+    @Test
+    fun ioErrorIsUnreadable() {
+        val source = object : ByteSource {
+            var closed = false
+            override val size: Long get() = 1000
+            override fun read(offset: Long, length: Int): ByteArray = throw IOException("disk gone")
+            override fun close() {
+                closed = true
+            }
+        }
+        assertEquals(unreadable, GeoPdfInspector.inspect(source))
+        assertTrue(source.closed)
+    }
+
+    @Test
+    fun unknownLgiProjectionIsUnsupportedAndNamed() {
+        val bytes = MiniPdf.onePage("/LGIDict 4 0 R")
+            .obj(
+                4,
+                "<< /Type /LGIDict /CTM [50 0 0 50 320000 4890000] /Neatline [0 0 0 400 300 400 300 0] " +
+                    "/Projection << /Type /Projection /ProjectionType (XX) /Datum (NAR) >> >>",
+            )
+            .build()
+        val result = inspectBytes(bytes)
+        assertEquals(
+            InspectResult.Unsupported("This map uses a projection Portolan can't read yet: XX."),
+            result,
+        )
+    }
+
+    @Test
+    fun goodMiniPdfClosesSource() {
+        val result = inspectBytes(MiniPdf.onePage().build())
+        assertSame(InspectResult.NotGeoreferenced, result)
+        assertFalse(result is InspectResult.Unreadable)
     }
 
     private fun JsonObject.num(key: String): Double = getValue(key).jsonPrimitive.double
