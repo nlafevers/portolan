@@ -1,10 +1,13 @@
 package com.portolan.app.ui.map
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.location.Location
+import android.os.Build
 import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -47,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -57,6 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -67,6 +73,7 @@ import com.portolan.app.R
 import com.portolan.app.data.location.LocationRepository
 import com.portolan.app.data.settings.NorthReference
 import com.portolan.app.data.settings.Profile
+import com.portolan.app.data.track.TrackingService
 import com.portolan.app.domain.geo.LatLon
 import com.portolan.app.domain.nav.CogVector
 import kotlinx.coroutines.delay
@@ -217,8 +224,26 @@ private fun MapContent(
     val declinationDeg by viewModel.declinationDeg.collectAsState()
     val course by viewModel.course.collectAsState()
     val scope = rememberCoroutineScope()
-    val settingsRepository = remember(context) {
-        (context.applicationContext as PortolanApplication).container.settingsRepository
+    val container = remember(context) { (context.applicationContext as PortolanApplication).container }
+    val settingsRepository = container.settingsRepository
+    val activeTrack by container.trackRecorder.active.collectAsState()
+    val recording = activeTrack != null
+    // Recording runs in TrackingService. On Android 13+ the notification permission is asked
+    // first; recording starts whatever the answer (the service runs without a visible
+    // notification when it is refused).
+    val notificationLauncher = rememberLauncherForActivityResult(RequestPermission()) {
+        TrackingService.start(context)
+    }
+    val toggleRecording = {
+        when {
+            recording -> TrackingService.stop(context)
+            !hasLocation -> requestLocation()
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED ->
+                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else -> TrackingService.start(context)
+        }
     }
     // The one-time safety banner, shown after the first ever switch to Marine.
     var marineBanner by rememberSaveable { mutableStateOf(false) }
@@ -307,6 +332,8 @@ private fun MapContent(
             if (f != null && sog != null && cog != null) CogVector.build(LatLon(f.latitude, f.longitude), cog, sog) else null,
         )
     }
+    // The live line of the track being recorded, redrawn as each point is kept.
+    LaunchedEffect(controller, activeTrack?.points) { controller.showTrack(activeTrack?.points.orEmpty()) }
     LaunchedEffect(controller, fix, follow) {
         val f = fix ?: return@LaunchedEffect
         if (follow) controller.panTo(f.latitude, f.longitude)
@@ -378,6 +405,18 @@ private fun MapContent(
                 contentColor = if (follow) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             ) {
                 Icon(painterResource(R.drawable.ic_crosshair), contentDescription = "Center on my position")
+            }
+            FloatingActionButton(
+                onClick = toggleRecording,
+                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
+                shape = CircleShape,
+                containerColor = if (recording) RECORD_RED else MaterialTheme.colorScheme.surface,
+                contentColor = if (recording) Color.White else RECORD_RED,
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_record),
+                    contentDescription = if (recording) "Stop recording the track" else "Record a track",
+                )
             }
             Column(
                 modifier = Modifier.align(Alignment.TopEnd).fillMaxWidth(),
@@ -506,6 +545,9 @@ private fun ageMs(fix: Location): Long =
     (SystemClock.elapsedRealtimeNanos() - fix.elapsedRealtimeNanos) / 1_000_000
 
 private const val STALE_MS = 10_000L
+
+/** The record button's red: the dot when idle, the whole button while recording. */
+private val RECORD_RED = Color(0xFFD32F2F)
 
 @Composable
 private fun Message(text: String, modifier: Modifier = Modifier) {

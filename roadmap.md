@@ -672,7 +672,7 @@ Goal: one-button track recording that survives the screen turning off, GPX expor
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** a 20-minute walk with the screen off records a continuous track; Stop from the notification ends it and the GPX appears in `Portolan/Tracks`.
 
-- [ ] **PT-7.2b** Add the record button and the live track line (Commit: TBD)
+- [x] **PT-7.2b** Add the record button and the live track line (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/track/TrackRecorder.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
   - **Edit:** app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/res/drawable/ic_record.xml

@@ -2,6 +2,7 @@ package com.portolan.app.ui.map
 
 import android.content.Context
 import android.os.Bundle
+import com.portolan.app.domain.geo.LatLon
 import com.portolan.app.domain.nav.CogVector
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -23,6 +24,7 @@ import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
 import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
+import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.sources.GeoJsonSource
@@ -81,6 +83,7 @@ class MapController(context: Context) {
     private var position: PositionMark? = null
     private var target: Pair<Double, Double>? = null
     private var course: CogVector? = null
+    private var track: List<LatLon> = emptyList()
 
     /** Called when the user starts panning the map with a gesture (not on programmatic moves). */
     var onUserPan: (() -> Unit)? = null
@@ -189,6 +192,12 @@ class MapController(context: Context) {
         style?.let { updateCourse(it) }
     }
 
+    /** Shows [points] as the orange line of the track being recorded; an empty list hides it. */
+    fun showTrack(points: List<LatLon>) {
+        track = points
+        style?.let { updateTrack(it) }
+    }
+
     /** Pans the camera to ([lat], [lon]) with a short animation, keeping zoom and bearing. */
     fun panTo(lat: Double, lon: Double) {
         val m = map ?: return
@@ -263,6 +272,17 @@ class MapController(context: Context) {
      * from the last data it was given, so a style reload never loses an overlay.
      */
     private fun installOverlays(style: Style) {
+        // The track being recorded: the lowest overlay, so target, COG and position draw over it.
+        style.addSource(GeoJsonSource(TRACK_SRC, FeatureCollection.fromFeatures(emptyList())))
+        style.addLayer(
+            LineLayer(TRACK_LINE, TRACK_SRC).withProperties(
+                lineColor(TRACK_ORANGE),
+                lineWidth(TRACK_LINE_WIDTH),
+                lineCap(Property.LINE_CAP_ROUND),
+                lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+        )
+        updateTrack(style)
         // Range/bearing target: the line from the position, then the ring. Below the position.
         style.addSource(GeoJsonSource(TARGET_LINE_SRC, FeatureCollection.fromFeatures(emptyList())))
         style.addSource(GeoJsonSource(TARGET_SRC, FeatureCollection.fromFeatures(emptyList())))
@@ -340,6 +360,16 @@ class MapController(context: Context) {
                 LineString.fromLngLats(listOf(Point.fromLngLat(p.lon, p.lat), Point.fromLngLat(t.second, t.first))),
             )
         }
+    }
+
+    private fun updateTrack(style: Style) {
+        val source = style.getSourceAs<GeoJsonSource>(TRACK_SRC) ?: return
+        val points = track
+        if (points.size < 2) {
+            source.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+            return
+        }
+        source.setGeoJson(LineString.fromLngLats(points.map { Point.fromLngLat(it.lon, it.lat) }))
     }
 
     private fun updateCourse(style: Style) {
@@ -432,6 +462,11 @@ class MapController(context: Context) {
         private const val TARGET_RING_RADIUS = 10f
         private const val TARGET_RING_STROKE = 3f
 
+        private const val TRACK_SRC = "track-src"
+        private const val TRACK_LINE = "track"
+        private const val TRACK_ORANGE = "#F57C00"
+        private const val TRACK_LINE_WIDTH = 4f
+
         private const val COG_LINE_SRC = "cog-line-src"
         private const val COG_TICKS_SRC = "cog-ticks-src"
         private const val COG_LINE = "cog-line"
@@ -442,7 +477,7 @@ class MapController(context: Context) {
 
         /** Overlay layer ids, bottom to top. Map rasters always go below the first present one. */
         private val OVERLAY_LAYERS: List<String> = listOf(
-            TARGET_LINE, TARGET_RING, COG_LINE, COG_TICKS, POSITION_ACCURACY, POSITION_DOT,
+            TRACK_LINE, TARGET_LINE, TARGET_RING, COG_LINE, COG_TICKS, POSITION_ACCURACY, POSITION_DOT,
         )
 
         private fun sourceId(id: String) = "map-$id-src"
