@@ -20,6 +20,8 @@ import com.portolan.app.data.settings.Settings
 import com.portolan.app.data.settings.SettingsRepository
 import com.portolan.app.domain.geo.GeoReference
 import com.portolan.app.domain.geo.LatLon
+import com.portolan.app.domain.nav.CogSmoother
+import com.portolan.app.domain.nav.CourseOverGround
 import com.portolan.app.domain.tiles.TileMath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -84,6 +87,15 @@ class MapViewModel(
     /** The latest position fix, or null before the first. */
     val fix: StateFlow<Location?> = _fix.asStateFlow()
 
+    private val cogSmoother = CogSmoother()
+    private val _course = MutableStateFlow<CourseOverGround?>(null)
+
+    /**
+     * Speed and course over ground smoothed over the last 5 fixes (see [CogSmoother]); null before
+     * the first fix of the current tracking run.
+     */
+    val course: StateFlow<CourseOverGround?> = _course.asStateFlow()
+
     private val _follow = MutableStateFlow(false)
 
     /** True while the camera follows the position; any user pan turns it off. */
@@ -131,8 +143,20 @@ class MapViewModel(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun trackPosition(): Flow<Location> = gpsIntervalMs
-        .flatMapLatest { locationRepository.locations(it) }
-        .onEach { _fix.value = it }
+        .flatMapLatest { intervalMs ->
+            locationRepository.locations(intervalMs).onStart {
+                // A new run (screen restart, interval change) must not average in old fixes.
+                cogSmoother.reset()
+                _course.value = null
+            }
+        }
+        .onEach {
+            _fix.value = it
+            _course.value = cogSmoother.add(
+                speedMps = if (it.hasSpeed()) it.speed.toDouble() else null,
+                bearingDeg = if (it.hasBearing()) it.bearing.toDouble() else null,
+            )
+        }
 
     val state: StateFlow<MapUiState> = combine(
         mapRepository.maps.map { list -> list.firstOrNull { it.id == mapId } }.distinctUntilChanged(),

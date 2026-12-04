@@ -2,6 +2,7 @@ package com.portolan.app.ui.map
 
 import android.content.Context
 import android.os.Bundle
+import com.portolan.app.domain.nav.CogVector
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -21,11 +22,13 @@ import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
 import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
+import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
@@ -77,6 +80,7 @@ class MapController(context: Context) {
     private var pendingCamera: CameraState? = null
     private var position: PositionMark? = null
     private var target: Pair<Double, Double>? = null
+    private var course: CogVector? = null
 
     /** Called when the user starts panning the map with a gesture (not on programmatic moves). */
     var onUserPan: (() -> Unit)? = null
@@ -179,6 +183,12 @@ class MapController(context: Context) {
         style?.let { updateTarget(it) }
     }
 
+    /** Shows [vector] as the dashed COG line with its time ticks, or hides it when null. */
+    fun showCourse(vector: CogVector?) {
+        course = vector
+        style?.let { updateCourse(it) }
+    }
+
     /** Pans the camera to ([lat], [lon]) with a short animation, keeping zoom and bearing. */
     fun panTo(lat: Double, lon: Double) {
         val m = map ?: return
@@ -272,6 +282,25 @@ class MapController(context: Context) {
             ),
         )
         updateTarget(style)
+        // Course over ground: dashed line, then the 5/15/30-minute ticks as small dots.
+        style.addSource(GeoJsonSource(COG_LINE_SRC, FeatureCollection.fromFeatures(emptyList())))
+        style.addSource(GeoJsonSource(COG_TICKS_SRC, FeatureCollection.fromFeatures(emptyList())))
+        style.addLayer(
+            LineLayer(COG_LINE, COG_LINE_SRC).withProperties(
+                lineColor(POSITION_BLUE),
+                lineWidth(COG_LINE_WIDTH),
+                lineDasharray(arrayOf(2f, 2f)),
+            ),
+        )
+        style.addLayer(
+            CircleLayer(COG_TICKS, COG_TICKS_SRC).withProperties(
+                circleColor(POSITION_BLUE),
+                circleRadius(COG_TICK_RADIUS),
+                circleStrokeColor(DOT_STROKE),
+                circleStrokeWidth(COG_TICK_STROKE),
+            ),
+        )
+        updateCourse(style)
         // Position: accuracy circle under the dot. Circle layers only, never a SymbolLayer.
         style.addSource(GeoJsonSource(POSITION_SRC, FeatureCollection.fromFeatures(emptyList())))
         style.addLayer(
@@ -311,6 +340,21 @@ class MapController(context: Context) {
                 LineString.fromLngLats(listOf(Point.fromLngLat(p.lon, p.lat), Point.fromLngLat(t.second, t.first))),
             )
         }
+    }
+
+    private fun updateCourse(style: Style) {
+        val line = style.getSourceAs<GeoJsonSource>(COG_LINE_SRC) ?: return
+        val ticks = style.getSourceAs<GeoJsonSource>(COG_TICKS_SRC) ?: return
+        val v = course
+        if (v == null) {
+            line.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+            ticks.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+            return
+        }
+        line.setGeoJson(LineString.fromLngLats(v.line.map { Point.fromLngLat(it.lon, it.lat) }))
+        ticks.setGeoJson(
+            FeatureCollection.fromFeatures(v.ticks.map { Feature.fromGeometry(Point.fromLngLat(it.point.lon, it.point.lat)) }),
+        )
     }
 
     private fun updatePosition(style: Style) {
@@ -388,8 +432,18 @@ class MapController(context: Context) {
         private const val TARGET_RING_RADIUS = 10f
         private const val TARGET_RING_STROKE = 3f
 
+        private const val COG_LINE_SRC = "cog-line-src"
+        private const val COG_TICKS_SRC = "cog-ticks-src"
+        private const val COG_LINE = "cog-line"
+        private const val COG_TICKS = "cog-ticks"
+        private const val COG_LINE_WIDTH = 2f
+        private const val COG_TICK_RADIUS = 3f
+        private const val COG_TICK_STROKE = 1f
+
         /** Overlay layer ids, bottom to top. Map rasters always go below the first present one. */
-        private val OVERLAY_LAYERS: List<String> = listOf(TARGET_LINE, TARGET_RING, POSITION_ACCURACY, POSITION_DOT)
+        private val OVERLAY_LAYERS: List<String> = listOf(
+            TARGET_LINE, TARGET_RING, COG_LINE, COG_TICKS, POSITION_ACCURACY, POSITION_DOT,
+        )
 
         private fun sourceId(id: String) = "map-$id-src"
         private fun layerId(id: String) = "map-$id"

@@ -68,6 +68,7 @@ import com.portolan.app.data.location.LocationRepository
 import com.portolan.app.data.settings.NorthReference
 import com.portolan.app.data.settings.Profile
 import com.portolan.app.domain.geo.LatLon
+import com.portolan.app.domain.nav.CogVector
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -214,6 +215,7 @@ private fun MapContent(
     val keepScreenOn by viewModel.keepScreenOn.collectAsState()
     val settings by viewModel.settings.collectAsState()
     val declinationDeg by viewModel.declinationDeg.collectAsState()
+    val course by viewModel.course.collectAsState()
     val scope = rememberCoroutineScope()
     val settingsRepository = remember(context) {
         (context.applicationContext as PortolanApplication).container.settingsRepository
@@ -294,6 +296,15 @@ private fun MapContent(
         val f = fix?.takeIf { hasLocation }
         controller.showPosition(
             f?.let { PositionMark(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy else 0f, stale) },
+        )
+    }
+    // Course-over-ground vector from the live position; hidden when stale or slower than 0.5 m/s.
+    LaunchedEffect(controller, fix, course, stale, hasLocation) {
+        val f = fix?.takeIf { hasLocation && !stale }
+        val sog = course?.sogMps
+        val cog = course?.cogDeg
+        controller.showCourse(
+            if (f != null && sog != null && cog != null) CogVector.build(LatLon(f.latitude, f.longitude), cog, sog) else null,
         )
     }
     LaunchedEffect(controller, fix, follow) {
@@ -420,7 +431,7 @@ private fun MapContent(
             TargetPanel(
                 target = navTarget,
                 position = f?.let { LatLon(it.latitude, it.longitude) },
-                sogMps = f?.takeIf { it.hasSpeed() }?.speed?.toDouble(),
+                sogMps = course?.sogMps?.takeIf { f != null },
                 settings = settings,
                 declinationDeg = declinationDeg,
                 onClear = { scope.launch { settingsRepository.update { it.copy(navTarget = null) } } },
@@ -431,6 +442,8 @@ private fun MapContent(
             hasLocation = hasLocation,
             settings = settings,
             declinationDeg = declinationDeg,
+            sogMps = course?.sogMps,
+            cogDeg = course?.cogDeg,
             onCycleFormat = viewModel::cycleCoordinateFormat,
         )
     }

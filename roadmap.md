@@ -618,7 +618,7 @@ Goal: Land/Marine, true/magnetic, range and bearing, and the COG vector.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `RangeBearingTest` passes; **(manual, on device)** tapping a summit shows a plausible distance and bearing.
 
-- [ ] **PT-6.3** Add the course-over-ground vector (Commit: TBD)
+- [x] **PT-6.3** Add the course-over-ground vector (Commit: TBD)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/nav/Geodesy.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/nav/CogVector.kt, app/src/main/java/com/portolan/app/ui/map/MapController.kt, app/src/main/java/com/portolan/app/ui/map/MapViewModel.kt, app/src/test/java/com/portolan/app/domain/nav/CogVectorTest.kt

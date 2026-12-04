@@ -26,6 +26,7 @@ import com.portolan.app.data.settings.NorthReference
 import com.portolan.app.data.settings.Profile
 import com.portolan.app.data.settings.Settings
 import com.portolan.app.domain.geo.LatLon
+import com.portolan.app.domain.nav.CogSmoother
 import com.portolan.app.domain.nav.CoordinateFormat
 import com.portolan.app.domain.nav.CoordinateStyle
 import com.portolan.app.domain.nav.Geodesy
@@ -58,8 +59,8 @@ fun Settings.formatBearing(trueDeg: Double, declinationDeg: Double?): String =
 
 /**
  * The bottom strip of the map: the position in the profile's coordinate format, `±accuracy`, and
- * speed and course over ground while moving (course in the settings' north reference, using
- * [declinationDeg] for magnetic). Tapping the coordinates calls [onCycleFormat]
+ * speed and course over ground while moving ([sogMps] and [cogDeg], smoothed by the caller; course
+ * in the settings' north reference, using [declinationDeg] for magnetic). Tapping the coordinates calls [onCycleFormat]
  * (Land only; Marine is always DDM); a long press copies them to the clipboard.
  */
 @Composable
@@ -68,6 +69,8 @@ fun Hud(
     hasLocation: Boolean,
     settings: Settings,
     declinationDeg: Double?,
+    sogMps: Double?,
+    cogDeg: Double?,
     onCycleFormat: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -103,10 +106,10 @@ fun Hud(
                     if (fix.hasAccuracy()) {
                         HudValue("±${UnitsFormat.distance(fix.accuracy.toDouble(), units)}")
                     }
-                    if (fix.hasSpeed() && fix.speed >= MOVING_MPS) {
-                        HudValue("SOG ${UnitsFormat.speed(fix.speed.toDouble(), units)}")
-                        if (fix.hasBearing()) {
-                            HudValue("COG ${settings.formatBearing(fix.bearing.toDouble(), declinationDeg)}")
+                    if (sogMps != null && sogMps >= MOVING_MPS) {
+                        HudValue("SOG ${UnitsFormat.speed(sogMps, units)}")
+                        if (cogDeg != null) {
+                            HudValue("COG ${settings.formatBearing(cogDeg, declinationDeg)}")
                         }
                     }
                 }
@@ -130,4 +133,4 @@ private fun copyToClipboard(context: Context, text: String) {
 }
 
 /** Below this speed over ground (m/s) the HUD treats the position as stationary. */
-private const val MOVING_MPS = 0.5f
+private const val MOVING_MPS = CogSmoother.MIN_SOG_MPS
