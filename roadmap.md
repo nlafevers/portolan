@@ -237,7 +237,7 @@ Goal: pure-Kotlin code that turns a GeoPDF page into control points, a neatline 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `HomographyTest` passes.
 
-- [ ] **PT-2.2** Resolve coordinate systems with Proj4J (Commit: TBD)
+- [x] **PT-2.2** Resolve coordinate systems with Proj4J (Commit: 1537ac9)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/geo/LatLon.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/geo/CrsResolver.kt, app/src/main/java/com/portolan/app/domain/geo/WktToProj.kt, app/src/test/java/com/portolan/app/domain/geo/CrsResolverTest.kt
