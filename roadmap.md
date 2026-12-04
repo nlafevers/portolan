@@ -661,7 +661,7 @@ Goal: one-button track recording that survives the screen turning off, GPX expor
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `GpxTest` passes; no `android.*` imports in `domain/gpx`.
 
-- [x] **PT-7.2a** Record tracks in a foreground service (Commit: TBD)
+- [x] **PT-7.2a** Record tracks in a foreground service (Commit: d45aeeb)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/data/location/LocationRepository.kt, app/src/main/java/com/portolan/app/data/db/TrackDao.kt, app/src/main/java/com/portolan/app/domain/gpx/Gpx.kt, app/src/main/java/com/portolan/app/data/storage/PortolanFolder.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/track/TrackingService.kt, app/src/main/java/com/portolan/app/data/track/TrackRecorder.kt, app/src/main/AndroidManifest.xml
