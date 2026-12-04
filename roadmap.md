@@ -349,7 +349,7 @@ Goal: maps can be added from every source, are saved in the Portolan folder, ins
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes and KSP generates `MapDao`.
 
-- [ ] **PT-3.1b** Add the settings model and store (Commit: TBD)
+- [x] **PT-3.1b** Add the settings model and store (Commit: 7431cf1)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/AppContainer.kt, app/src/main/java/com/portolan/app/domain/geo/LatLon.kt
   - **Edit:** app/src/main/java/com/portolan/app/data/settings/Settings.kt, app/src/main/java/com/portolan/app/data/settings/SettingsRepository.kt, app/src/main/java/com/portolan/app/AppContainer.kt, app/src/test/java/com/portolan/app/data/SettingsTest.kt
