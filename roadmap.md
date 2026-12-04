@@ -542,7 +542,7 @@ Goal: open a map, see it instantly, and see yourself on it.
   - **Verify:** `cd /home/nathan/portolan && ./gradlew assembleDebug testDebugUnitTest`
   - **Done when:** the build passes; **(manual, on device)** the dot appears within seconds outdoors, the accuracy circle shrinks with a better fix, follow mode tracks while walking and stops after a pan.
 
-- [x] **PT-5.3** Point back to the map when you are off it (Commit: TBD)
+- [x] **PT-5.3** Point back to the map when you are off it (Commit: f00638b)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/geo/GeoReference.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/nav/Geodesy.kt, app/src/main/java/com/portolan/app/ui/map/OffMapIndicator.kt, app/src/main/java/com/portolan/app/ui/map/MapScreen.kt, app/src/test/java/com/portolan/app/domain/nav/GeodesyTest.kt
