@@ -36,6 +36,8 @@ Additions agreed during planning (2026-12-04): the user-chosen Portolan folder (
 
 Implement with: `Use roadmap-implementer on @roadmap.md — implement the next incomplete step only.`
 
+The skills this roadmap names (`roadmap-implementer`, `conventional-committer`) live in `.agents/skills/` of the local sandbox, which is git-ignored here. In any other environment, such as a cloud session, read them from the private repository [`nlafevers/agents`](https://github.com/nlafevers/agents), folder `.agents/skills/<name>/SKILL.md`, and follow them from there. Paths like `/home/nathan/portolan` and `/home/nathan/wingspan` then mean wherever that environment has cloned those repositories.
+
 Toolchain conventions used by every step (PT-0.1 checks them):
 
 ```bash
