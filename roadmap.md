@@ -250,7 +250,7 @@ Goal: pure-Kotlin code that turns a GeoPDF page into control points, a neatline 
   - **Verify:** `cd /home/nathan/portolan && ./gradlew testDebugUnitTest`
   - **Done when:** `CrsResolverTest` passes.
 
-- [ ] **PT-2.2a** Transform through the map's own CRS instead of a page → Web Mercator homography (Commit: TBD)
+- [x] **PT-2.2a** Transform through the map's own CRS instead of a page → Web Mercator homography (Commit: 0c9bf17)
   - **Repos:** portolan
   - **Read:** app/src/main/java/com/portolan/app/domain/geo/LatLon.kt, app/src/main/java/com/portolan/app/domain/geo/WebMercator.kt
   - **Edit:** app/src/main/java/com/portolan/app/domain/geo/Homography.kt, app/src/main/java/com/portolan/app/domain/geo/GeoReference.kt, app/src/main/java/com/portolan/app/domain/geo/CrsResolver.kt, app/src/test/java/com/portolan/app/domain/geo/HomographyTest.kt, app/src/test/java/com/portolan/app/domain/geo/CrsResolverTest.kt, app/src/test/java/com/portolan/app/domain/geo/GeoReferenceTest.kt
