@@ -189,7 +189,11 @@ internal fun edgePoint(w: Float, h: Float, insets: EdgeInsets, angleDeg: Double)
 private const val EPS = 1e-9
 
 private val SIDE_INSET: Dp = 24.dp
-private val TOP_INSET: Dp = 28.dp
+/** Keeps the pill below the °T/°M and Land/Marine chips (8 dp margin + 48 dp chip row). */
+private val TOP_INSET: Dp = 88.dp
 
-/** Leaves the bottom clear for the center-on-me button (the HUD sits below the map's box). */
-private val BOTTOM_INSET: Dp = 100.dp
+/**
+ * Keeps the pill above the record and center-on-me buttons (16 dp margin + 56 dp button) and
+ * the snackbar; the HUD sits below the map's box.
+ */
+private val BOTTOM_INSET: Dp = 108.dp
