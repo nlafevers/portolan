@@ -56,6 +56,25 @@ data class GeoReference(
     /** Web Mercator metres → page user space. */
     fun metersToPage(mx: Double, my: Double): PagePoint = latLonToPage(WebMercator.toLatLon(mx, my))
 
+    /**
+     * Clockwise turn (0, 90, 180 or 270 degrees) that brings north closest to the top of an image
+     * of the unrotated page (image y down), measured at the neatline centre. 0 when it can't be
+     * worked out.
+     */
+    fun northUpTurnDegrees(): Int {
+        val pts = neatline.ifEmpty { return 0 }
+        val c = PagePoint(pts.sumOf { it.x } / pts.size, pts.sumOf { it.y } / pts.size)
+        val ll = pageToLatLon(c)
+        val north = latLonToPage(LatLon(ll.lat + NORTH_STEP_DEG, ll.lon))
+        val dx = north.x - c.x
+        val dy = north.y - c.y // page y is up
+        if (!dx.isFinite() || !dy.isFinite() || (dx == 0.0 && dy == 0.0)) return 0
+        // Clockwise angle of north from the image's up direction, then the turn that cancels it.
+        val angle = Math.toDegrees(kotlin.math.atan2(dx, dy))
+        val turn = Math.round(-angle / 90.0).toInt() * 90
+        return ((turn % 360) + 360) % 360
+    }
+
     /** The neatline corners mapped to WGS 84. */
     fun footprint(): List<LatLon> = neatline.map { pageToLatLon(it) }
 
@@ -95,6 +114,7 @@ data class GeoReference(
 
     companion object {
         private const val EARTH_RADIUS = 6_371_008.8
+        private const val NORTH_STEP_DEG = 0.001
 
         /**
          * Builds a georeference from page points paired with CRS coordinates: a homography for
