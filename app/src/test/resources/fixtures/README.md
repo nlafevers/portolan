@@ -23,3 +23,13 @@ For each file: the encoding, the source EPSG code, the page size and margin in p
 Tolerances used by the tests: 2 m for every file, except 25 m for `ogcbp_nad27.pdf`, because Portolan places NAD27 with a mean datum shift (measured 18 m off PROJ's result at the first corner).
 
 Proj4J 1.5.0 reproduces the EPSG 26919 and EPSG 3395 corner values to within 1e-8 degrees.
+
+## Links for the import checks
+
+The acceptance checklist in the main README needs a few links to try on the phone:
+
+- Direct link to a GeoPDF: <https://raw.githubusercontent.com/nlafevers/portolan/main/app/src/test/resources/fixtures/iso32000_utm19_margin.pdf>
+- Web page that links to a PDF: this page on GitHub,
+  <https://github.com/nlafevers/portolan/blob/main/app/src/test/resources/fixtures/README.md>, whose only PDF link is the one above.
+
+The linked file is the margin fixture, so it also shows the crop: with **Crop to map edge** on, its white 36 pt margin is hidden.

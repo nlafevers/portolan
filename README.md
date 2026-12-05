@@ -112,7 +112,7 @@ These checks need a real phone. Do them in order on a fresh install. The fixture
 - [ ] Sharing `not_georeferenced.pdf` shows the "no map coordinates" message.
 - [ ] Sharing the same map twice says "Already in your maps".
 - [ ] A direct HTTPS link to a GeoPDF imports, and its PDF appears in `Portolan/Maps` in the Files app.
-- [ ] A link to a web page that links to a PDF imports that PDF.
+- [ ] A link to a web page that links to a PDF imports that PDF (the [fixtures page](app/src/test/resources/fixtures/README.md#links-for-the-import-checks) lists one).
 - [ ] A link to a web page with no PDF link shows the web-page message.
 - [ ] Scanning the QR code on a CalTopo GeoPDF (on paper or on another screen) imports that map.
 - [ ] Scanning a QR code with plain text shows the text.
@@ -123,7 +123,7 @@ These checks need a real phone. Do them in order on a fresh install. The fixture
 **Rendering**
 
 - [ ] The list shows progress and then a thumbnail for an imported map.
-- [ ] The thumbnail for `iso32000_utm19_rotate90.pdf` is upright (the same as the unrotated fixture).
+- [ ] The thumbnail for `iso32000_utm19_rotate90.pdf` is upright (the same as the unrotated fixture): thumbnails are north up, like the map screen.
 - [ ] A 25 MB, 24 × 40 in QGIS GeoPDF finishes rendering in under two minutes.
 - [ ] A ready map's tiles load on the map screen (the first time a little slow, after that instant).
 
