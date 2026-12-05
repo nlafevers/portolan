@@ -131,11 +131,11 @@ Status after the runs on v0.1.0 and v0.1.1 (2026-12-04): ticked items passed. A 
 
 **Map screen**
 
-- [ ] A ready map opens at its extent, pans and zooms smoothly in airplane mode, and is cropped at the neatline. *Opens, pans and zooms: passed. Cropping works on CalTopo maps; retest the crop on a QGIS map exported with* Create Geospatial PDF (GeoPDF) *ticked. A plain PDF with* Append georeference information *records no map frame, so it cannot be cropped.*
+- [x] A ready map opens at its extent, pans and zooms smoothly in airplane mode, and is cropped at the neatline. *Passed on CalTopo and on the Wild River QGIS GeoPDF. A QGIS PDF exported with* Append georeference information *instead of* Create Geospatial PDF (GeoPDF) *records no map frame, so it cannot be cropped.*
 - [x] A QGIS GeoPDF of an area you know (such as the Wild River map) lines up with a known landmark.
 - [ ] The position dot appears within seconds outdoors, and the accuracy circle shrinks as the fix improves. *Not fully tested outdoors yet.*
 - [ ] Follow mode tracks you while walking and stops after a pan. *Not tested yet.*
-- [ ] Off the map (for example at home with a Wild River map open), the edge arrow points toward the map with a plausible distance. *Direction and distance passed; retest in 0.1.1: the arrow was hidden behind the °T/Land chips at the top.*
+- [x] Off the map (for example at home with a Wild River map open), the edge arrow points toward the map with a plausible distance, clear of the chips at the top.
 - [x] The coordinate readout matches another GPS app.
 - [x] The legend and notes of a 24 × 40 in QGIS map are readable in the full-sheet view.
 
