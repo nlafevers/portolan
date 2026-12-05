@@ -1,0 +1,11 @@
+name: Idea or feature request
+description: Suggest something Portolan could do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Portolan to do?
+      description: Describe how you would use it in the field.
+    validations:
+      required: true
