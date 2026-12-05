@@ -15,6 +15,7 @@ Small GeoPDFs for the parser and georeferencing tests. They were made in the pla
 | `ogcbp_nad27.pdf` | `/LGIDict`, NAD27 UTM 19N (EPSG 26719), datum code `NAS` |
 | `both_utm19.pdf` | Both encodings on one page |
 | `not_georeferenced.pdf` | A plain PDF with no georeferencing |
+| `adjacent_west.pdf`, `adjacent_east.pdf` | Two sheets that share an edge, each with a 36 pt margin, for the seam and crop checks on a phone. Made by [`tools/make_adjacent_sheets.py`](../../../../../tools/make_adjacent_sheets.py), not listed in `expected.json` |
 
 ## expected.json
 
