@@ -45,6 +45,8 @@ data class ScanSummary(
     val failed: Int = 0,
     /** Maps whose PDF is missing from the folder after the scan. */
     val missing: Int = 0,
+    /** Names of PDFs found new in this scan that have no map coordinates; they are not retried. */
+    val notGeoreferenced: List<String> = emptyList(),
 )
 
 /**
@@ -198,6 +200,7 @@ class FolderScanner(
         val recorded = HashSet<String>()
         var added = 0
         var failed = 0
+        val notGeoreferenced = ArrayList<String>()
         for (file in files) {
             val key = keyOf(file)
             if (key in index) {
@@ -214,8 +217,11 @@ class FolderScanner(
                     added++
                     recorded += key
                 }
+                ImportResult.NotGeoreferenced -> {
+                    notGeoreferenced += file.name
+                    recorded += key
+                }
                 is ImportResult.Duplicate,
-                ImportResult.NotGeoreferenced,
                 is ImportResult.Unsupported,
                 -> recorded += key
                 is ImportResult.Failed -> failed++
@@ -232,7 +238,7 @@ class FolderScanner(
             if (!present) missing++
             if (map.fileMissing == present) mapRepository.update(map.copy(fileMissing = !present))
         }
-        return ScanSummary(added = added, failed = failed, missing = missing)
+        return ScanSummary(added = added, failed = failed, missing = missing, notGeoreferenced = notGeoreferenced)
     }
 
     private suspend fun readIndex(): Set<String> {

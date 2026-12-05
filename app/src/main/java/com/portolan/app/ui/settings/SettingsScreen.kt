@@ -196,6 +196,9 @@ private suspend fun changeFolder(context: Context, container: AppContainer, uri:
             append("Folder changed. ")
             append(if (summary.added == 1) "1 map added" else "${summary.added} maps added")
             if (summary.failed > 0) append(", ${summary.failed} could not be read")
+            if (summary.notGeoreferenced.isNotEmpty()) {
+                append(", ${summary.notGeoreferenced.size} without map coordinates")
+            }
             append('.')
         }
     }
