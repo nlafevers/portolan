@@ -53,6 +53,22 @@ base64 -w0 portolan-release.jks > portolan-release.jks.base64
 The first release can use the current `versionName`, `0.1.0`, so step 1 is not needed for
 tag `v0.1.0`.
 
+### Without a local clone
+
+Steps 1 and 2 can be a pull request. For step 3, the tag can be made on github.com, from a
+phone too:
+
+1. Open the repository's **Releases** page and choose **Draft a new release**.
+2. Under **Choose a tag**, type the new tag (for example `v0.1.1`) and choose **Create new
+   tag on publish**. Leave the target as `main`.
+3. Set the title to `Portolan 0.1.1`, choose **Generate release notes**, and choose
+   **Publish release**.
+
+Publishing creates the tag, which starts the workflow. When it finishes, the signed APK and
+its checksum are attached to that release. If the workflow stops (for example because the tag
+does not match `versionName`), the release stays without an APK: delete the release and its
+tag, fix the problem and publish again.
+
 ## Building a signed APK locally
 
 The build reads the same three values from environment variables. Without them,
