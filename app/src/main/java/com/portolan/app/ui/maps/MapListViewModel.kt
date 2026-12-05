@@ -135,6 +135,15 @@ class MapListViewModel(
         if (summary.added > 0) {
             messageChannel.send(if (summary.added == 1) "Found 1 new map" else "Found ${summary.added} new maps")
         }
+        // Reported once, when the file is first seen; it is not retried on later scans.
+        when (summary.notGeoreferenced.size) {
+            0 -> Unit
+            1 -> messageChannel.send("${summary.notGeoreferenced[0]}: ${ImportResult.NotGeoreferenced.MESSAGE}")
+            else -> messageChannel.send(
+                "${summary.notGeoreferenced.size} PDFs in your Maps folder have no map coordinates. " +
+                    "Export them from QGIS with 'Create Geospatial PDF' ticked.",
+            )
+        }
     }
 
     /** Imports a PDF from a share, a view intent or the file picker, and reports the result. */
