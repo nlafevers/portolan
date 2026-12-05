@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -95,6 +96,8 @@ fun TouchLockOverlay(modifier: Modifier = Modifier) {
         Surface(
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                // Clear of the status bar and the camera cutout, which hid the hint on some phones.
+                .safeDrawingPadding()
                 .padding(top = 8.dp)
                 .semantics { contentDescription = "Touch locked; hold the padlock to unlock" }
                 .pointerInput(Unit) {
