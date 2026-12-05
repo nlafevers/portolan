@@ -11,6 +11,7 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.gestures.MoveGestureDetector
 import org.maplibre.android.maps.Style
@@ -114,7 +115,10 @@ class MapController(context: Context) {
     init {
         MapLibre.getInstance(context.applicationContext)
         styleJson = context.assets.open(BLANK_STYLE).bufferedReader().use { it.readText() }
-        mapView = MapView(context)
+        // Texture mode draws the map into the normal view hierarchy instead of a SurfaceView, so
+        // night mode's multiply-blended red filter over the activity tints the map instead of
+        // covering it with a flat translucent red.
+        mapView = MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(true))
         mapView.onCreate(null as Bundle?)
         mapView.getMapAsync { m ->
             map = m
