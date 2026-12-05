@@ -111,4 +111,25 @@ class GeoReferenceTest {
             GeoReference.fromCrsPoints(corners.take(2).map { it.first }, corners.take(2).map { it.second.lon to it.second.lat }, crs, neatline, Encoding.ISO32000)
         }
     }
+
+    @Test
+    fun northUpTurnIsZeroForANorthUpSheet() {
+        assertEquals(0, utmSheet().northUpTurnDegrees())
+    }
+
+    @Test
+    fun northUpTurnCancelsSidewaysContent() {
+        // Ground north along page +x (drawn sideways, north to the right): turn 270 clockwise.
+        val northRight = GeoReference.fromTransform(
+            Homography.affine(0.0, 50.0, -50.0, 0.0, 340000.0, 4890000.0),
+            CrsResolver.fromEpsg(26919), neatline, Encoding.ISO32000,
+        )
+        assertEquals(270, northRight.northUpTurnDegrees())
+        // Ground north along page -x (north to the left): turn 90 clockwise.
+        val northLeft = GeoReference.fromTransform(
+            Homography.affine(0.0, -50.0, 50.0, 0.0, 320000.0, 4910000.0),
+            CrsResolver.fromEpsg(26919), neatline, Encoding.ISO32000,
+        )
+        assertEquals(90, northLeft.northUpTurnDegrees())
+    }
 }

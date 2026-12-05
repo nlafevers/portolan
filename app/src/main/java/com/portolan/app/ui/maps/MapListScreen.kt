@@ -83,10 +83,12 @@ import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.portolan.app.data.db.MapEntity
+import com.portolan.app.domain.geo.GeoReference
 import com.portolan.app.data.db.RenderState
 import com.portolan.app.data.importer.MapImporter
 import com.portolan.app.data.storage.PortolanFolder
 import java.io.File
+import kotlinx.serialization.json.Json
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -349,9 +351,9 @@ private fun MapCard(
 
 @Composable
 private fun Thumbnail(map: MapEntity, thumbnail: (MapEntity) -> File?) {
-    val bitmap by produceState<ImageBitmap?>(null, map.id, map.renderState, map.pageLevels, map.rotate) {
+    val bitmap by produceState<ImageBitmap?>(null, map.id, map.renderState, map.pageLevels, map.georefJson) {
         value = if (map.renderState == RenderState.READY) {
-            withContext(Dispatchers.IO) { thumbnail(map)?.let { loadThumbnail(it, map.rotate) } }
+            withContext(Dispatchers.IO) { thumbnail(map)?.let { loadThumbnail(it, northUpTurn(map)) } }
         } else {
             null
         }
@@ -364,7 +366,17 @@ private fun Thumbnail(map: MapEntity, thumbnail: (MapEntity) -> File?) {
     }
 }
 
-/** Decodes the thumbnail tile and turns it by the page's `/Rotate` (the pyramid is unrotated). */
+private val thumbnailJson = Json { ignoreUnknownKeys = true }
+
+/**
+ * Clockwise degrees that turn the unrotated page image north up, as the map screen shows it.
+ * The page's `/Rotate` is not used: it says how the sheet is printed, not where north is.
+ */
+private fun northUpTurn(map: MapEntity): Int = runCatching {
+    thumbnailJson.decodeFromString(GeoReference.serializer(), map.georefJson).northUpTurnDegrees()
+}.getOrDefault(0)
+
+/** Decodes the thumbnail tile (the pyramid is unrotated) and turns it clockwise by [rotate] degrees. */
 private fun loadThumbnail(file: File, rotate: Int): ImageBitmap? {
     if (!file.isFile) return null
     val decoded = BitmapFactory.decodeFile(file.path) ?: return null
