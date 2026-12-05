@@ -14,8 +14,8 @@ android {
         applicationId = "com.portolan.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
 
     // Release signing is read from the environment so the key never enters the repo.
