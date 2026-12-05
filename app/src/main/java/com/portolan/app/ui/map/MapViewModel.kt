@@ -14,12 +14,14 @@ import com.portolan.app.data.DeclinationProvider
 import com.portolan.app.data.MapRepository
 import com.portolan.app.data.db.MapEntity
 import com.portolan.app.data.db.RenderState
+import com.portolan.app.data.render.PageRenderer
 import com.portolan.app.data.location.LocationRepository
 import com.portolan.app.data.settings.CoordinateFormat
 import com.portolan.app.data.settings.Settings
 import com.portolan.app.data.settings.SettingsRepository
 import com.portolan.app.domain.geo.GeoReference
 import com.portolan.app.domain.geo.LatLon
+import com.portolan.app.domain.geo.PagePoint
 import com.portolan.app.domain.nav.CogSmoother
 import com.portolan.app.domain.nav.CourseOverGround
 import com.portolan.app.domain.tiles.Quilt
@@ -228,16 +230,19 @@ class MapViewModel(
         if (footprint.size < 3) return null
         val url = baseUrl ?: withContext(Dispatchers.IO) { tileBaseUrl() }.also { baseUrl = it }
         val minZoom = TileMath.minZoomFor(geo)
+        // MapLibre requests no tile outside the source bounds, so without cropping they must
+        // cover the whole page, collar included, not just the neatline.
+        val drawn = if (crop) footprint else pageOutline(geo, map.cropBoxJson) ?: footprint
         return QuiltLayer(
             title = map.title,
             layer = MapLayerSpec(
                 id = map.id,
                 tileUrl = tileUrl(url, map.id, crop),
                 bounds = GeoBounds(
-                    west = footprint.minOf { it.lon },
-                    south = footprint.minOf { it.lat },
-                    east = footprint.maxOf { it.lon },
-                    north = footprint.maxOf { it.lat },
+                    west = drawn.minOf { it.lon },
+                    south = drawn.minOf { it.lat },
+                    east = drawn.maxOf { it.lon },
+                    north = drawn.maxOf { it.lat },
                 ),
                 minZoom = minZoom,
                 maxZoom = TileMath.maxZoomFor(geo, map.level0Scale).coerceAtLeast(minZoom),
@@ -245,6 +250,20 @@ class MapViewModel(
             footprint = footprint,
         )
     }
+
+    /** The crop box's edges in WGS 84, sampled along each edge; null when it can't be read. */
+    private fun pageOutline(geo: GeoReference, cropBoxJson: String): List<LatLon>? = runCatching {
+        val c = PageRenderer.parseCropBox(cropBoxJson)
+        val ring = listOf(PagePoint(c[0], c[1]), PagePoint(c[2], c[1]), PagePoint(c[2], c[3]), PagePoint(c[0], c[3]))
+        ring.indices.flatMap { i ->
+            val a = ring[i]
+            val b = ring[(i + 1) % ring.size]
+            (0 until OUTLINE_SAMPLES).map { s ->
+                val t = s.toDouble() / OUTLINE_SAMPLES
+                geo.pageToLatLon(PagePoint(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t))
+            }
+        }.takeIf { pts -> pts.all { it.lat.isFinite() && it.lon.isFinite() } }
+    }.getOrNull()
 
     private suspend fun stateFor(map: MapEntity?, crop: Boolean): MapUiState {
         if (map == null) return MapUiState.Unavailable("Map", "This map is no longer in the library.")
@@ -286,6 +305,7 @@ class MapViewModel(
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
+        private const val OUTLINE_SAMPLES = 8
 
         /** `<base>/tiles/<id>/<crop>/{z}/{x}/{y}.png`, the tile server's URL template. */
         fun tileUrl(baseUrl: String, id: String, crop: Boolean): String =
