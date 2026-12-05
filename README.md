@@ -98,7 +98,7 @@ Test fixtures for the GeoPDF reader are in [`app/src/test/resources/fixtures/`](
 
 These checks need a real phone. Do them in order on a fresh install. The fixture PDFs are in [`app/src/test/resources/fixtures/`](app/src/test/resources/fixtures/README.md); copy them to the phone first.
 
-Status after the first run on v0.1.0 (2026-12-04): ticked items passed. A note in *italics* says what is still open; "retest in 0.1.1" means it failed in 0.1.0 and has a fix waiting to be checked.
+Status after the runs on v0.1.0 and v0.1.1 (2026-12-04): ticked items passed. A note in *italics* says what is still open; "retest in 0.1.1" means it failed in 0.1.0 and has a fix waiting to be checked.
 
 **First launch and the Portolan folder**
 
@@ -114,7 +114,7 @@ Status after the first run on v0.1.0 (2026-12-04): ticked items passed. A note i
 - [x] Sharing `not_georeferenced.pdf` shows the "no map coordinates" message.
 - [x] Sharing the same map twice says "Already in your maps".
 - [x] A direct HTTPS link to a GeoPDF imports, and its PDF appears in `Portolan/Maps` in the Files app.
-- [ ] A link to a web page that links to a PDF imports that PDF (the [fixtures page](app/src/test/resources/fixtures/README.md#links-for-the-import-checks) lists one). *Not tested yet.*
+- [x] A link to a web page that links to a PDF imports that PDF (the [fixtures page](app/src/test/resources/fixtures/README.md#links-for-the-import-checks) lists one).
 - [x] A link to a web page with no PDF link shows the web-page message.
 - [x] Scanning the QR code on a CalTopo GeoPDF (on paper or on another screen) imports that map.
 - [x] Scanning a QR code with plain text shows the text.
@@ -125,7 +125,7 @@ Status after the first run on v0.1.0 (2026-12-04): ticked items passed. A note i
 **Rendering**
 
 - [x] The list shows progress and then a thumbnail for an imported map.
-- [ ] The thumbnail for `iso32000_utm19_rotate90.pdf` is upright (the same as the unrotated fixture): thumbnails are north up, like the map screen. *Retest in 0.1.1: it was sideways in 0.1.0.*
+- [x] The thumbnail for `iso32000_utm19_rotate90.pdf` is upright (the same as the unrotated fixture): thumbnails are north up, like the map screen.
 - [x] A 25 MB, 24 × 40 in QGIS GeoPDF finishes rendering in under two minutes.
 - [x] A ready map's tiles load on the map screen (the first time a little slow, after that instant).
 
@@ -161,11 +161,11 @@ Status after the first run on v0.1.0 (2026-12-04): ticked items passed. A note i
 
 **Field hardening**
 
-- [ ] At night, night mode makes the screen dim red with no white areas, and the map is still readable. *Retest in 0.1.1: in 0.1.0 the red covered the map.*
-- [ ] With the touch lock on, rain-like taps and swipes do nothing and the dot keeps moving; pressing Volume Down twice unlocks it. *Locking and unlocking passed; the dot while moving is still to test. Retest in 0.1.1: the unlock hint was hidden under the status bar.*
+- [x] At night, night mode makes the screen dim red with no white areas, and the map is still readable.
+- [ ] With the touch lock on, rain-like taps and swipes do nothing and the dot keeps moving; pressing Volume Down twice unlocks it. *Locking, unlocking and the unlock hint passed in 0.1.1; the dot while moving is still to test.*
 - [ ] Night mode, touch lock and the GPS interval take effect without restarting the app. *The GPS interval is still to test.*
 - [ ] At a 30 s GPS interval, an all-day hike uses noticeably less battery than at 1 s. *Not tested yet.*
-- [ ] Two adjacent quads show seamlessly side by side with crop on. *Not tested yet. Test sheets: `adjacent_west.pdf` and `adjacent_east.pdf` in the fixtures folder.*
+- [x] Two adjacent quads show seamlessly side by side with crop on (tested with `adjacent_west.pdf` and `adjacent_east.pdf` from the fixtures folder).
 
 ## Safety disclaimer
 
