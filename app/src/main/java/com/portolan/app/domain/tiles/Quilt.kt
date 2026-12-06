@@ -18,21 +18,25 @@ import kotlin.math.tan
  */
 object Quilt {
 
-    /** A ready map: its id and its neatline footprint in WGS 84. */
-    data class Sheet(val id: String, val footprint: List<LatLon>)
+    /**
+     * A ready map: its id, its neatline footprint in WGS 84, and when it was last opened (epoch
+     * ms, 0 if never), which sets its place in the stack.
+     */
+    data class Sheet(val id: String, val footprint: List<LatLon>, val lastOpenedMs: Long = 0)
 
     /** A box in WGS 84 degrees. */
     data class Bounds(val west: Double, val south: Double, val east: Double, val north: Double)
 
     /**
-     * The ids of [maps] whose footprint intersects [viewBounds], bottom to top: by ground area,
-     * largest first (smaller-scale sheets below larger-scale ones), with [openedId] always last
-     * (on top), whether or not it is in view. [maps] must hold only READY maps.
+     * The ids of [maps] whose footprint intersects [viewBounds], bottom to top: the most recently
+     * opened on top, so opening a sheet brings it forward (beta feedback); among sheets opened at
+     * the same time (or never), larger ground area below. [openedId] is always last (on top),
+     * whether or not it is in view. [maps] must hold only READY maps.
      */
     fun order(maps: List<Sheet>, openedId: String, viewBounds: Bounds): List<String> {
         val others = maps
             .filter { it.id != openedId && it.footprint.size >= 3 && intersects(boundsOf(it.footprint), viewBounds) }
-            .sortedWith(compareByDescending<Sheet> { areaM2(it.footprint) }.thenBy { it.id })
+            .sortedWith(compareBy<Sheet> { it.lastOpenedMs }.thenByDescending { areaM2(it.footprint) }.thenBy { it.id })
             .map { it.id }
         return if (maps.any { it.id == openedId }) others + openedId else others
     }

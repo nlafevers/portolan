@@ -20,7 +20,7 @@ Portolan is a backup and convenience tool. It is not certified for navigation (s
 - **Range and bearing:** tap the map to set a target and see distance, bearing and time en route.
 - **Course over ground:** a vector along your course with ticks at 5, 15 and 30 minutes.
 - **Tracks:** record with one button, keep recording with the screen off, and export as GPX. Import GPX tracks and waypoints as overlays.
-- **Field hardening:** red/black night mode, a touch lock for rain and pockets, a GPS interval setting, and sheet quilting (every map that covers the view is drawn at once).
+- **Field hardening:** red/black night mode, a touch lock for rain and pockets, a GPS interval setting, and sheet quilting (every map that covers the view is drawn at once: the open map on top, then the most recently opened ones, so opening a sheet brings it forward).
 
 ## Installing
 
