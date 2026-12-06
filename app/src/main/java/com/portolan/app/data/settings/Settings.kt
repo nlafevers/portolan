@@ -40,6 +40,11 @@ data class Settings(
     @Transient val folderUri: String? = null,
     /** The current range/bearing target, if any. */
     val navTarget: LatLon? = null,
+    /**
+     * The maps' stacking order, top first, as each PDF's SHA-256 (stable across renames and
+     * reinstalls). Set by dragging in the map list; maps not listed go on top. See `MapOrder`.
+     */
+    val mapOrder: List<String> = emptyList(),
 ) {
     /** Holds [fromPreferences], defined next to the DataStore keys in SettingsRepository.kt. */
     companion object

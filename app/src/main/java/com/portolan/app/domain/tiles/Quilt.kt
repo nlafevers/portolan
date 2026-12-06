@@ -19,27 +19,31 @@ import kotlin.math.tan
 object Quilt {
 
     /**
-     * A ready map: its id, its neatline footprint in WGS 84, and when it was last opened (epoch
-     * ms, 0 if never), which sets its place in the stack.
+     * A ready map: its id, its neatline footprint in WGS 84, and its place in the user's map
+     * order (0 = top of the map list, drawn on top).
      */
-    data class Sheet(val id: String, val footprint: List<LatLon>, val lastOpenedMs: Long = 0)
+    data class Sheet(val id: String, val footprint: List<LatLon>, val rank: Int = 0)
 
     /** A box in WGS 84 degrees. */
     data class Bounds(val west: Double, val south: Double, val east: Double, val north: Double)
 
     /**
-     * The ids of [maps] whose footprint intersects [viewBounds], bottom to top: the most recently
-     * opened on top, so opening a sheet brings it forward (beta feedback); among sheets opened at
-     * the same time (or never), larger ground area below. [openedId] is always last (on top),
-     * whether or not it is in view. [maps] must hold only READY maps.
+     * The ids of [maps] whose footprint intersects [viewBounds], bottom to top in the user's map
+     * order: the top of the map list is drawn on top, the opened map included. Sheets with the
+     * same rank keep the old order: the opened map on top, then larger ground area below.
+     * [openedId] is always included, whether or not it is in view. [maps] must hold only READY
+     * maps.
      */
-    fun order(maps: List<Sheet>, openedId: String, viewBounds: Bounds): List<String> {
-        val others = maps
-            .filter { it.id != openedId && it.footprint.size >= 3 && intersects(boundsOf(it.footprint), viewBounds) }
-            .sortedWith(compareBy<Sheet> { it.lastOpenedMs }.thenByDescending { areaM2(it.footprint) }.thenBy { it.id })
+    fun order(maps: List<Sheet>, openedId: String, viewBounds: Bounds): List<String> =
+        maps
+            .filter { it.id == openedId || (it.footprint.size >= 3 && intersects(boundsOf(it.footprint), viewBounds)) }
+            .sortedWith(
+                compareByDescending<Sheet> { it.rank }
+                    .thenBy { it.id == openedId }
+                    .thenByDescending { areaM2(it.footprint) }
+                    .thenBy { it.id },
+            )
             .map { it.id }
-        return if (maps.any { it.id == openedId }) others + openedId else others
-    }
 
     /**
      * The map to offer when [position] is outside the opened map: the largest-scale (smallest

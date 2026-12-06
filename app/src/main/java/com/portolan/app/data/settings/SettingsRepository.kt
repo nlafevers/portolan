@@ -33,6 +33,8 @@ private object Keys {
     val folderUri = stringPreferencesKey("folderUri")
     val navTargetLat = doublePreferencesKey("navTargetLat")
     val navTargetLon = doublePreferencesKey("navTargetLon")
+    /** [Settings.mapOrder], one SHA-256 per line. */
+    val mapOrder = stringPreferencesKey("mapOrder")
 }
 
 /** Maps stored preferences to [Settings]; missing or unknown values fall back to the defaults. */
@@ -54,6 +56,7 @@ fun Settings.Companion.fromPreferences(prefs: Preferences): Settings {
         marineBannerShown = prefs[Keys.marineBannerShown] ?: d.marineBannerShown,
         folderUri = prefs[Keys.folderUri],
         navTarget = if (lat != null && lon != null) LatLon(lat, lon) else null,
+        mapOrder = prefs[Keys.mapOrder]?.split('\n')?.filter { it.isNotBlank() } ?: d.mapOrder,
     )
 }
 
@@ -94,5 +97,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             prefs.remove(Keys.navTargetLat)
             prefs.remove(Keys.navTargetLon)
         }
+        if (s.mapOrder.isEmpty()) prefs.remove(Keys.mapOrder) else prefs[Keys.mapOrder] = s.mapOrder.joinToString("\n")
     }
 }

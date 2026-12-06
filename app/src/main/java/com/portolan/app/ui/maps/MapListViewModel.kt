@@ -25,6 +25,7 @@ import com.portolan.app.data.storage.FolderScanner
 import com.portolan.app.domain.geo.GeoReference
 import com.portolan.app.domain.geo.LatLon
 import com.portolan.app.domain.importer.QrPayload
+import com.portolan.app.domain.maps.MapOrder
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -80,9 +81,15 @@ class MapListViewModel(
     /** One-off "this link is a web page" events, shown with an "Open in browser" action. */
     val webPages: Flow<WebPageMessage> = webPageChannel.receiveAsFlow()
 
-    /** Maps in display order; null until the first load. */
+    /**
+     * Maps in the user's order (see [MapOrder]), which is also the stacking order on the map;
+     * null until the first load.
+     */
     val items: StateFlow<List<MapListItem>?> =
-        combine(mapRepository.maps, location) { maps, here -> sort(maps, here) }
+        combine(mapRepository.maps, settingsRepository.settings.map { it.mapOrder }.distinctUntilChanged(), location) {
+                maps, order, here ->
+            MapOrder.arrange(maps, order) { it.sha256 }.map { MapListItem(it, here != null && contains(it, here)) }
+        }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
@@ -259,13 +266,18 @@ class MapListViewModel(
         return File(mapRepository.mapDir(map.id), "page/L${map.pageLevels - 1}/0_0.webp")
     }
 
-    private fun sort(maps: List<MapEntity>, here: LatLon?): List<MapListItem> {
-        val items = maps.map { MapListItem(it, here != null && contains(it, here)) }
-        return items.sortedWith(
-            compareByDescending<MapListItem> { it.youAreHere }
-                .thenByDescending { it.map.lastOpenedMs ?: Long.MIN_VALUE }
-                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.map.title },
-        )
+    /**
+     * Saves the map list's new order, top first, after a drag: [ids] are map ids. Maps not in
+     * [ids] keep their place after them.
+     */
+    fun reorder(ids: List<String>) {
+        val shown = items.value ?: return
+        val byId = shown.associate { it.map.id to it.map.sha256 }
+        val moved = ids.mapNotNull { byId[it] }
+        val rest = shown.map { it.map.sha256 }.filter { it !in moved }
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(mapOrder = (moved + rest).distinct()) }
+        }
     }
 
     private fun contains(map: MapEntity, here: LatLon): Boolean {

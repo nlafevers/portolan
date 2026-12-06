@@ -46,4 +46,10 @@ class SettingsTest {
         assertEquals(CoordinateFormat.LATLON_DMS, s.landCoordinateFormat)
         assertEquals(NorthReference.TRUE, s.northReference)
     }
+
+    @Test
+    fun mapOrderIsReadOnePerLine() {
+        val prefs = mutablePreferencesOf(stringPreferencesKey("mapOrder") to "aaa\nbbb\n\nccc")
+        assertEquals(listOf("aaa", "bbb", "ccc"), Settings.fromPreferences(prefs).mapOrder)
+    }
 }

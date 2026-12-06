@@ -22,6 +22,7 @@ import com.portolan.app.data.settings.SettingsRepository
 import com.portolan.app.domain.geo.GeoReference
 import com.portolan.app.domain.geo.LatLon
 import com.portolan.app.domain.geo.PagePoint
+import com.portolan.app.domain.maps.MapOrder
 import com.portolan.app.domain.nav.CogSmoother
 import com.portolan.app.domain.nav.CourseOverGround
 import com.portolan.app.domain.tiles.Quilt
@@ -67,12 +68,15 @@ sealed interface MapUiState {
     ) : MapUiState
 }
 
-/** A READY map that can be quilted with the opened one: its title, raster and footprint. */
+/**
+ * A READY map that can be quilted with the opened one: its title, raster, footprint, and place in
+ * the user's map order (0 = top of the map list).
+ */
 data class QuiltLayer(
     val title: String,
     val layer: MapLayerSpec,
     val footprint: List<LatLon>,
-    val lastOpenedMs: Long = 0,
+    val rank: Int = 0,
 )
 
 class MapViewModel(
@@ -184,6 +188,8 @@ class MapViewModel(
 
     private val crop: Flow<Boolean> = settingsRepository.settings.map { it.crop }.distinctUntilChanged()
 
+    private val mapOrder: Flow<List<String>> = settingsRepository.settings.map { it.mapOrder }.distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<MapUiState> = _openedId
         .flatMapLatest { id ->
@@ -197,15 +203,18 @@ class MapViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapUiState.Loading)
 
     /**
-     * Every READY map whose georeferencing can be read, for quilting and the switch offer. Only
-     * changes when a map becomes ready, changes or goes, not on render progress.
+     * Every READY map whose georeferencing can be read, in the user's map order, for quilting and
+     * the switch offer. Only changes when a map becomes ready, changes or goes, or the order
+     * changes, not on render progress.
      */
     val quiltMaps: StateFlow<List<QuiltLayer>> = combine(
-        mapRepository.maps
-            .map { list -> list.filter { it.renderState == RenderState.READY } }
-            .distinctUntilChanged { a, b -> a.map(::quiltKey) == b.map(::quiltKey) },
+        combine(mapRepository.maps, mapOrder) { list, order ->
+            MapOrder.arrange(list.filter { it.renderState == RenderState.READY }, order) { it.sha256 }
+        }.distinctUntilChanged { a, b -> a.map(::quiltKey) == b.map(::quiltKey) },
         crop,
-    ) { maps, crop -> maps.mapNotNull { quiltLayerFor(it, crop) } }
+    ) { maps, crop ->
+        maps.mapIndexedNotNull { rank, map -> quiltLayerFor(map, crop)?.copy(rank = rank) }
+    }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -226,7 +235,7 @@ class MapViewModel(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private fun quiltKey(m: MapEntity) = listOf(m.id, m.title, m.georefJson, m.level0Scale, m.lastOpenedMs)
+    private fun quiltKey(m: MapEntity) = listOf(m.id, m.title, m.georefJson, m.level0Scale)
 
     private suspend fun quiltLayerFor(map: MapEntity, crop: Boolean): QuiltLayer? {
         val geo = runCatching { json.decodeFromString(GeoReference.serializer(), map.georefJson) }.getOrNull()
@@ -253,7 +262,6 @@ class MapViewModel(
                 maxZoom = TileMath.maxZoomFor(geo, map.level0Scale).coerceAtLeast(minZoom),
             ),
             footprint = footprint,
-            lastOpenedMs = map.lastOpenedMs ?: 0L,
         )
     }
 
