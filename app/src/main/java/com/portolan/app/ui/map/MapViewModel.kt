@@ -68,7 +68,12 @@ sealed interface MapUiState {
 }
 
 /** A READY map that can be quilted with the opened one: its title, raster and footprint. */
-data class QuiltLayer(val title: String, val layer: MapLayerSpec, val footprint: List<LatLon>)
+data class QuiltLayer(
+    val title: String,
+    val layer: MapLayerSpec,
+    val footprint: List<LatLon>,
+    val lastOpenedMs: Long = 0,
+)
 
 class MapViewModel(
     /** The map this screen was opened on (the route's id); see [openedId] for the one shown on top. */
@@ -221,7 +226,7 @@ class MapViewModel(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private fun quiltKey(m: MapEntity) = listOf(m.id, m.title, m.georefJson, m.level0Scale)
+    private fun quiltKey(m: MapEntity) = listOf(m.id, m.title, m.georefJson, m.level0Scale, m.lastOpenedMs)
 
     private suspend fun quiltLayerFor(map: MapEntity, crop: Boolean): QuiltLayer? {
         val geo = runCatching { json.decodeFromString(GeoReference.serializer(), map.georefJson) }.getOrNull()
@@ -248,6 +253,7 @@ class MapViewModel(
                 maxZoom = TileMath.maxZoomFor(geo, map.level0Scale).coerceAtLeast(minZoom),
             ),
             footprint = footprint,
+            lastOpenedMs = map.lastOpenedMs ?: 0L,
         )
     }
 

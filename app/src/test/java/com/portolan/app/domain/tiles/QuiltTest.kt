@@ -73,4 +73,16 @@ class QuiltTest {
         val area = Quilt.areaM2(small.footprint)
         assertEquals(13_900.0 * 9_960.0, area, 2.0e6)
     }
+
+    @Test
+    fun mostRecentlyOpenedSheetIsDrawnOnTopOfTheOthers() {
+        // The large sheet was opened after the quad, so it now covers it; the opened map stays last.
+        val order = Quilt.order(
+            listOf(small.copy(lastOpenedMs = 1_000), large.copy(lastOpenedMs = 2_000), east),
+            "none",
+            view,
+        )
+        assertEquals(listOf("quad-east", "quad", "sheet"), order)
+        assertEquals("quad", Quilt.order(listOf(small, large.copy(lastOpenedMs = 2_000)), "quad", view).last())
+    }
 }
