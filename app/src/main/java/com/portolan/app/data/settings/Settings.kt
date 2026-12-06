@@ -45,6 +45,13 @@ data class Settings(
      * reinstalls). Set by dragging in the map list; maps not listed go on top. See `MapOrder`.
      */
     val mapOrder: List<String> = emptyList(),
+    /**
+     * Maps hidden from quilting, as each PDF's SHA-256: they are never drawn with another map or
+     * offered by "Switch to", but still open normally. Set with the eye on each map card.
+     */
+    val hiddenMaps: List<String> = emptyList(),
+    /** Whether the one-time "another map is drawn over this one" hint has been shown. */
+    val coverHintShown: Boolean = false,
 ) {
     /** Holds [fromPreferences], defined next to the DataStore keys in SettingsRepository.kt. */
     companion object

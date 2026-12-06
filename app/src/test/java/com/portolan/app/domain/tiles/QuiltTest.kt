@@ -81,4 +81,12 @@ class QuiltTest {
         assertEquals(listOf("quad-east", "quad", "sheet"), Quilt.order(ranked, "quad", view))
         assertEquals(listOf("quad-east", "quad", "sheet"), Quilt.order(ranked, "none", view))
     }
+
+    @Test
+    fun coversNeedsRealOverlapNotJustASharedEdge() {
+        assertTrue(Quilt.covers(large.footprint, small.footprint))
+        assertTrue(Quilt.covers(small.footprint, large.footprint).not())
+        assertTrue(Quilt.covers(east.footprint, small.footprint).not())
+        assertTrue(Quilt.covers(far.footprint, small.footprint).not())
+    }
 }
