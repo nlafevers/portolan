@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -499,6 +500,8 @@ private fun MapContent(
 
     // The map above, the HUD strip below; the map's own overlays (off-map arrow, crosshair button)
     // stay inside the map's box, so the HUD never covers them.
+    var targetPanelPx by remember { mutableIntStateOf(0) }
+    val targetLift = with(LocalDensity.current) { (if (navTarget != null) targetPanelPx else 0).toDp() }
     Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             AndroidView(factory = { controller.mapView }, modifier = Modifier.fillMaxSize())
@@ -541,7 +544,7 @@ private fun MapContent(
                         viewModel.setFollow(true)
                     }
                 },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = targetLift).padding(16.dp),
                 containerColor = if (follow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                 contentColor = if (follow) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             ) {
@@ -549,7 +552,7 @@ private fun MapContent(
             }
             FloatingActionButton(
                 onClick = toggleRecording,
-                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomStart).padding(bottom = targetLift).padding(16.dp),
                 shape = CircleShape,
                 containerColor = if (recording) RECORD_RED else MaterialTheme.colorScheme.surface,
                 contentColor = if (recording) Color.White else RECORD_RED,
@@ -562,7 +565,7 @@ private fun MapContent(
             // Above the two bottom buttons (16 dp margin + 56 dp button).
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp + targetLift),
             )
             Column(
                 modifier = Modifier.align(Alignment.TopEnd).fillMaxWidth(),
@@ -610,17 +613,20 @@ private fun MapContent(
                     )
                 }
             }
-        }
-        if (navTarget != null) {
-            val f = fix?.takeIf { hasLocation }
-            TargetPanel(
-                target = navTarget,
-                position = f?.let { LatLon(it.latitude, it.longitude) },
-                sogMps = course?.sogMps?.takeIf { f != null },
-                settings = settings,
-                declinationDeg = declinationDeg,
-                onClear = { scope.launch { settingsRepository.update { it.copy(navTarget = null) } } },
-            )
+            // Range and bearing: an overlay at the bottom of the map, so setting a target never
+            // resizes the map (beta feedback). The buttons above move up by its height instead.
+            if (navTarget != null) {
+                val f = fix?.takeIf { hasLocation }
+                TargetPanel(
+                    target = navTarget,
+                    position = f?.let { LatLon(it.latitude, it.longitude) },
+                    sogMps = course?.sogMps?.takeIf { f != null },
+                    settings = settings,
+                    declinationDeg = declinationDeg,
+                    onClear = { scope.launch { settingsRepository.update { it.copy(navTarget = null) } } },
+                    modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { targetPanelPx = it.height },
+                )
+            }
         }
         Hud(
             fix = fix,
@@ -666,7 +672,7 @@ private fun quiltFor(
         view.width / density.toDouble(), view.height / density.toDouble(),
     )
     val byId = maps.associateBy { it.layer.id }
-    val below = Quilt.order(maps.map { Quilt.Sheet(it.layer.id, it.footprint) }, opened.id, bounds)
+    val below = Quilt.order(maps.map { Quilt.Sheet(it.layer.id, it.footprint, it.lastOpenedMs) }, opened.id, bounds)
         .filter { it != opened.id }
         .mapNotNull { byId[it]?.layer }
     return below + opened
