@@ -103,7 +103,7 @@ class LinkDownloader(private val cacheDir: File) {
             val code = conn.responseCode
             // HttpURLConnection does not follow a redirect that changes protocol (https to http).
             if (code in 300..399) throw DownloadException(HTTPS_ONLY)
-            if (code !in 200..299) throw DownloadException("The link could not be downloaded (error $code).")
+            if (code !in 200..299) throw DownloadException(httpMessage(code, url.host))
             if (conn.url.protocol != "https") throw DownloadException(HTTPS_ONLY)
 
             val total = conn.contentLengthLong
@@ -196,6 +196,16 @@ class LinkDownloader(private val cacheDir: File) {
             read += n
         }
         return header.copyOf(read)
+    }
+
+    /** What a failed HTTP status means for the user; [host] says which site answered. */
+    private fun httpMessage(code: Int, host: String): String = when (code) {
+        404, 410 -> "$host says there is no file at that link (error $code). Check that the link is complete, " +
+            "and that the file is still shared."
+        401, 403 -> "$host won't let Portolan download that file (error $code). Make sure it is shared with " +
+            "anyone who has the link."
+        in 500..599 -> "$host had a problem (error $code). Try again later."
+        else -> "The link could not be downloaded (error $code)."
     }
 
     private fun messageFor(e: Exception): String = when {
