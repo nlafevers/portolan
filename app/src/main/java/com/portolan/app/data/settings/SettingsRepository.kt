@@ -35,6 +35,9 @@ private object Keys {
     val navTargetLon = doublePreferencesKey("navTargetLon")
     /** [Settings.mapOrder], one SHA-256 per line. */
     val mapOrder = stringPreferencesKey("mapOrder")
+    /** [Settings.hiddenMaps], one SHA-256 per line. */
+    val hiddenMaps = stringPreferencesKey("hiddenMaps")
+    val coverHintShown = booleanPreferencesKey("coverHintShown")
 }
 
 /** Maps stored preferences to [Settings]; missing or unknown values fall back to the defaults. */
@@ -56,8 +59,17 @@ fun Settings.Companion.fromPreferences(prefs: Preferences): Settings {
         marineBannerShown = prefs[Keys.marineBannerShown] ?: d.marineBannerShown,
         folderUri = prefs[Keys.folderUri],
         navTarget = if (lat != null && lon != null) LatLon(lat, lon) else null,
-        mapOrder = prefs[Keys.mapOrder]?.split('\n')?.filter { it.isNotBlank() } ?: d.mapOrder,
+        mapOrder = lines(prefs[Keys.mapOrder]) ?: d.mapOrder,
+        hiddenMaps = lines(prefs[Keys.hiddenMaps]) ?: d.hiddenMaps,
+        coverHintShown = prefs[Keys.coverHintShown] ?: d.coverHintShown,
     )
+}
+
+private fun lines(stored: String?): List<String>? = stored?.split('\n')?.filter { it.isNotBlank() }
+
+/** Stores a list one value per line, or removes the key when it is empty. */
+private fun MutablePreferences.putLines(key: Preferences.Key<String>, values: List<String>) {
+    if (values.isEmpty()) remove(key) else this[key] = values.joinToString("\n")
 }
 
 private inline fun <reified E : Enum<E>> enumOrDefault(stored: String?, default: E): E =
@@ -97,6 +109,8 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             prefs.remove(Keys.navTargetLat)
             prefs.remove(Keys.navTargetLon)
         }
-        if (s.mapOrder.isEmpty()) prefs.remove(Keys.mapOrder) else prefs[Keys.mapOrder] = s.mapOrder.joinToString("\n")
+        prefs.putLines(Keys.mapOrder, s.mapOrder)
+        prefs.putLines(Keys.hiddenMaps, s.hiddenMaps)
+        prefs[Keys.coverHintShown] = s.coverHintShown
     }
 }

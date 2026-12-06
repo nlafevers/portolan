@@ -62,6 +62,20 @@ object Quilt {
     }
 
     /**
+     * Whether [top] hides a real part of [below], not just a shared edge: some point well inside
+     * [below] (its centre, or halfway or 90 % of the way from the centre to a corner) is inside
+     * [top]. Used for the "another map is drawn over this one" hint.
+     */
+    fun covers(top: List<LatLon>, below: List<LatLon>): Boolean {
+        if (top.size < 3 || below.size < 3) return false
+        val centre = LatLon(below.sumOf { it.lat } / below.size, below.sumOf { it.lon } / below.size)
+        val samples = listOf(centre) + below.flatMap { v ->
+            listOf(0.5, 0.9).map { t -> LatLon(centre.lat + (v.lat - centre.lat) * t, centre.lon + (v.lon - centre.lon) * t) }
+        }
+        return samples.any { Geodesy.polygonContains(top, it) }
+    }
+
+    /**
      * A box that holds everything a map view centred on ([lat], [lon]) at MapLibre [zoom] shows,
      * at any bearing: a circle of the view's half-diagonal, in a 512-unit world at zoom 0.
      * [widthPx] and [heightPx] are in the same logical pixels as MapLibre's (dp).

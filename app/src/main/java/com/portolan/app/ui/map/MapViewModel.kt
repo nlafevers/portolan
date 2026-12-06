@@ -190,6 +190,9 @@ class MapViewModel(
 
     private val mapOrder: Flow<List<String>> = settingsRepository.settings.map { it.mapOrder }.distinctUntilChanged()
 
+    private val hiddenMaps: Flow<Set<String>> =
+        settingsRepository.settings.map { it.hiddenMaps.toSet() }.distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<MapUiState> = _openedId
         .flatMapLatest { id ->
@@ -203,13 +206,15 @@ class MapViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapUiState.Loading)
 
     /**
-     * Every READY map whose georeferencing can be read, in the user's map order, for quilting and
-     * the switch offer. Only changes when a map becomes ready, changes or goes, or the order
-     * changes, not on render progress.
+     * Every READY, not hidden map whose georeferencing can be read, in the user's map order, for
+     * quilting and the switch offer. Only changes when a map becomes ready, changes or goes, or
+     * the order or hidden maps change, not on render progress.
      */
     val quiltMaps: StateFlow<List<QuiltLayer>> = combine(
-        combine(mapRepository.maps, mapOrder) { list, order ->
-            MapOrder.arrange(list.filter { it.renderState == RenderState.READY }, order) { it.sha256 }
+        combine(mapRepository.maps, mapOrder, hiddenMaps) { list, order, hidden ->
+            MapOrder.arrange(list.filter { it.renderState == RenderState.READY && it.sha256 !in hidden }, order) {
+                it.sha256
+            }
         }.distinctUntilChanged { a, b -> a.map(::quiltKey) == b.map(::quiltKey) },
         crop,
     ) { maps, crop ->

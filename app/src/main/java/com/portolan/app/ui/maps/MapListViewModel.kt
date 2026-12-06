@@ -48,8 +48,8 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
-/** One row of the map list. */
-data class MapListItem(val map: MapEntity, val youAreHere: Boolean)
+/** One row of the map list; [hidden] maps are not drawn with other maps. */
+data class MapListItem(val map: MapEntity, val youAreHere: Boolean, val hidden: Boolean = false)
 
 /** A link led to a web page rather than a PDF: [message] for the snackbar, [pageUrl] to open. */
 data class WebPageMessage(val message: String, val pageUrl: String)
@@ -86,9 +86,13 @@ class MapListViewModel(
      * null until the first load.
      */
     val items: StateFlow<List<MapListItem>?> =
-        combine(mapRepository.maps, settingsRepository.settings.map { it.mapOrder }.distinctUntilChanged(), location) {
-                maps, order, here ->
-            MapOrder.arrange(maps, order) { it.sha256 }.map { MapListItem(it, here != null && contains(it, here)) }
+        combine(
+            mapRepository.maps,
+            settingsRepository.settings.map { it.mapOrder to it.hiddenMaps.toSet() }.distinctUntilChanged(),
+            location,
+        ) { maps, (order, hidden), here ->
+            MapOrder.arrange(maps, order) { it.sha256 }
+                .map { MapListItem(it, here != null && contains(it, here), it.sha256 in hidden) }
         }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -264,6 +268,16 @@ class MapListViewModel(
     fun thumbnailFile(map: MapEntity): File? {
         if (map.pageLevels <= 0) return null
         return File(mapRepository.mapDir(map.id), "page/L${map.pageLevels - 1}/0_0.webp")
+    }
+
+    /** Hides map [id] from quilting, or shows it again. */
+    fun setHidden(id: String, hidden: Boolean) {
+        val sha = items.value?.firstOrNull { it.map.id == id }?.map?.sha256 ?: return
+        viewModelScope.launch {
+            settingsRepository.update { s ->
+                s.copy(hiddenMaps = if (hidden) (s.hiddenMaps + sha).distinct() else s.hiddenMaps - sha)
+            }
+        }
     }
 
     /**

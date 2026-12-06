@@ -52,4 +52,10 @@ class SettingsTest {
         val prefs = mutablePreferencesOf(stringPreferencesKey("mapOrder") to "aaa\nbbb\n\nccc")
         assertEquals(listOf("aaa", "bbb", "ccc"), Settings.fromPreferences(prefs).mapOrder)
     }
+
+    @Test
+    fun hiddenMapsAreReadOnePerLine() {
+        val prefs = mutablePreferencesOf(stringPreferencesKey("hiddenMaps") to "aaa\nbbb")
+        assertEquals(listOf("aaa", "bbb"), Settings.fromPreferences(prefs).hiddenMaps)
+    }
 }

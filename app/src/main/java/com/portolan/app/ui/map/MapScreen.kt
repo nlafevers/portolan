@@ -53,6 +53,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -367,6 +368,9 @@ private fun MapContent(
     // camera comes to rest (a short quiet spell after the last move); off, only the opened map.
     val quiltMaps by viewModel.quiltMaps.collectAsState()
     val density = LocalDensity.current.density
+    // Set once, the first time a map higher in the map list covers part of the opened map.
+    var coverHint by remember { mutableStateOf(false) }
+    val coverHintShown by rememberUpdatedState(settings.coverHintShown)
     LaunchedEffect(controller, settings.quilting, quiltMaps, state.layer) {
         if (!settings.quilting) {
             controller.showMaps(listOf(state.layer))
@@ -376,7 +380,15 @@ private fun MapContent(
         snapshotFlow { cameraTick.intValue }.collectLatest {
             if (!first) delay(QUILT_IDLE_MS)
             first = false
-            controller.showMaps(quiltFor(controller, quiltMaps, state.layer, density))
+            val layers = quiltFor(controller, quiltMaps, state.layer, density)
+            controller.showMaps(layers)
+            if (!coverHintShown && !coverHint) {
+                val footprints = quiltMaps.associate { it.layer.id to it.footprint }
+                val above = layers.dropWhile { it.id != state.layer.id }.drop(1)
+                coverHint = above.any { layer ->
+                    footprints[layer.id]?.let { Quilt.covers(it, state.footprint) } == true
+                }
+            }
         }
     }
     LaunchedEffect(controller, settings.nightMode) { controller.setNightMode(settings.nightMode) }
@@ -489,6 +501,17 @@ private fun MapContent(
             SnackbarResult.ActionPerformed -> viewModel.openMap(offer.layer.id)
             SnackbarResult.Dismissed -> dismissedOffer = offer.layer.id
         }
+    }
+
+    // The one-time explanation of why the opened map is not on top.
+    LaunchedEffect(coverHint) {
+        if (!coverHint) return@LaunchedEffect
+        settingsRepository.update { it.copy(coverHintShown = true) }
+        snackbarHostState.showSnackbar(
+            message = "Another map is drawn over this one. Reorder or hide maps in the map list.",
+            withDismissAction = true,
+            duration = SnackbarDuration.Long,
+        )
     }
 
     // Keep the screen on while the map is visible, when the setting asks for it.

@@ -47,6 +47,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -222,6 +223,7 @@ fun MapListScreen(
                     onRename = { renaming = it.map },
                     onDelete = { deleting = it.map },
                     onReorder = viewModel::reorder,
+                    onHiddenChange = { item, hidden -> viewModel.setHidden(item.map.id, hidden) },
                 )
             }
         }
@@ -263,7 +265,8 @@ fun MapListScreen(
 
 /**
  * The map cards in the user's order. Each card's handle drags it to a new place; the long-press
- * menu also has Move up and Move down. The top of the list is drawn on top where maps overlap.
+ * menu also has Move up and Move down. The top of the list is drawn on top where maps overlap,
+ * and the eye hides a map from being drawn with the others.
  * [onReorder] receives the new order of map ids, top first, when a drag ends.
  */
 @Composable
@@ -274,6 +277,7 @@ private fun ReorderableMapList(
     onRename: (MapListItem) -> Unit,
     onDelete: (MapListItem) -> Unit,
     onReorder: (List<String>) -> Unit,
+    onHiddenChange: (MapListItem, Boolean) -> Unit,
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -376,6 +380,7 @@ private fun ReorderableMapList(
                 onClick = { onOpen(item) },
                 onRename = { onRename(item) },
                 onDelete = { onDelete(item) },
+                onHiddenChange = { onHiddenChange(item, it) },
                 onMoveUp = if (index > 0) ({ commit(MapOrder.move(ids, index, index - 1)) }) else null,
                 onMoveDown = if (index < ids.lastIndex) ({ commit(MapOrder.move(ids, index, index + 1)) }) else null,
                 dragging = dragging,
@@ -419,6 +424,7 @@ private fun MapCard(
     onClick: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    onHiddenChange: (Boolean) -> Unit,
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
     dragging: Boolean,
@@ -471,11 +477,25 @@ private fun MapCard(
                     if (map.fileMissing) {
                         Text("File missing", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
+                    if (item.hidden) {
+                        Text(
+                            "Hidden on other maps",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+                IconToggleButton(checked = !item.hidden, onCheckedChange = { onHiddenChange(!it) }) {
+                    Icon(
+                        if (item.hidden) EyeIcons.Hidden else EyeIcons.Visible,
+                        contentDescription = if (item.hidden) "Show on other maps" else "Hide on other maps",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Icon(
                     Icons.Default.Menu,
                     contentDescription = "Drag to reorder",
-                    modifier = dragHandle.padding(start = 8.dp).size(48.dp).padding(12.dp),
+                    modifier = dragHandle.size(48.dp).padding(12.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

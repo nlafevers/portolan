@@ -69,3 +69,5 @@ Status after the runs on v0.1.0, v0.1.1 and v0.1.2 (2026-12-04 to 2026-12-06): t
 - [ ] At a 30 s GPS interval, an all-day hike uses noticeably less battery than at 1 s. *Not tested yet.*
 - [x] Two adjacent quads show seamlessly side by side with crop on (tested with `adjacent_west.pdf` and `adjacent_east.pdf` from the fixtures folder).
 - [ ] Dragging a map's handle in the map list moves it, the new order is still there after restarting the app, and where two maps overlap, the one higher in the list is drawn on top (`iso32000_utm19.pdf` and `iso32000_geographic.pdf` overlap). Move up and Move down in the long-press menu do the same. *Dragging, stacking and Move up/down passed in 0.1.2; keeping the order after a restart is still to check.*
+- [ ] Tapping the eye on a map card hides that map from the other maps (and from "Switch to"), the card says "Hidden on other maps", and the map still opens on its own. Tapping it again brings it back. *New in 0.1.3.*
+- [ ] The first time a map higher in the list covers the open map, a one-time hint explains it. *New in 0.1.3.*
