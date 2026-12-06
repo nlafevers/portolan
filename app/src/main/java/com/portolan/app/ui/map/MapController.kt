@@ -125,6 +125,13 @@ class MapController(context: Context) {
             m.uiSettings.isRotateGesturesEnabled = true
             m.uiSettings.isAttributionEnabled = false
             m.uiSettings.isLogoEnabled = false
+            // MapLibre's compass appears when the map is rotated; tapping it turns north up. Keep
+            // it below the °T/°M and Land/Marine chips, which it otherwise sits under.
+            val px = context.resources.displayMetrics.density
+            m.uiSettings.setCompassMargins(
+                (COMPASS_MARGIN_DP * px).toInt(), (COMPASS_TOP_DP * px).toInt(),
+                (COMPASS_MARGIN_DP * px).toInt(), 0,
+            )
             m.addOnCameraMoveListener {
                 updateAccuracyRadius()
                 onCameraChange?.invoke()
@@ -622,7 +629,11 @@ class MapController(context: Context) {
         private const val BACKGROUND_LAYER = "background"
         private const val DAY_BACKGROUND = "#EDE9E0"
         private const val NIGHT_BACKGROUND = "#1A1A1A"
-        private const val NIGHT_BRIGHTNESS_MAX = 0.45f
+        private const val NIGHT_BRIGHTNESS_MAX = 0.6f
+        private const val COMPASS_MARGIN_DP = 12f
+
+        /** Below the chip row (8 dp margin + 48 dp chips) and the Marine banner's usual gap. */
+        private const val COMPASS_TOP_DP = 64f
         private const val NIGHT_SATURATION = -0.6f
 
         private fun sourceId(id: String) = "$MAP_LAYER_PREFIX$id-src"
