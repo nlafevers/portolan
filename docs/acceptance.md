@@ -2,7 +2,7 @@
 
 These checks need a real phone. Do them in order on a fresh install. The fixture PDFs are in [`app/src/test/resources/fixtures/`](../app/src/test/resources/fixtures/README.md); copy them to the phone first.
 
-Status after the runs on v0.1.0 and v0.1.1 (2026-12-04): ticked items passed. A note in *italics* says what is still open; "retest in 0.1.1" means it failed in 0.1.0 and has a fix waiting to be checked.
+Status after the runs on v0.1.0, v0.1.1 and v0.1.2 (2026-12-04 to 2026-12-06): ticked items passed. A note in *italics* says what is still open; "retest in 0.1.1" means it failed in 0.1.0 and has a fix waiting to be checked.
 
 **First launch and the Portolan folder**
 
@@ -37,8 +37,8 @@ Status after the runs on v0.1.0 and v0.1.1 (2026-12-04): ticked items passed. A 
 
 - [x] A ready map opens at its extent, pans and zooms smoothly in airplane mode, and is cropped at the neatline. *Passed on CalTopo and on the Wild River QGIS GeoPDF. A QGIS PDF exported with* Append georeference information *instead of* Create Geospatial PDF (GeoPDF) *records no map frame, so it cannot be cropped.*
 - [x] A QGIS GeoPDF of an area you know (such as the Wild River map) lines up with a known landmark.
-- [ ] The position dot appears within seconds outdoors, and the accuracy circle shrinks as the fix improves. *Not fully tested outdoors yet.*
-- [ ] Follow mode tracks you while walking and stops after a pan. *Not tested yet.*
+- [x] The position dot appears within seconds outdoors, and the accuracy circle shrinks as the fix improves.
+- [x] Follow mode tracks you while walking and stops after a pan.
 - [x] Off the map (for example at home with a Wild River map open), the edge arrow points toward the map with a plausible distance, clear of the chips at the top.
 - [x] The coordinate readout matches another GPS app.
 - [x] The legend and notes of a 24 × 40 in QGIS map are readable in the full-sheet view.
@@ -53,21 +53,19 @@ Status after the runs on v0.1.0 and v0.1.1 (2026-12-04): ticked items passed. A 
 
 **Tracks and GPX**
 
-*None tested yet.*
-
 - [ ] A 20-minute walk with the screen off records a continuous track.
-- [ ] The track keeps recording after the app is swiped away, until Stop.
+- [x] The track keeps recording after the app is swiped away, until Stop.
 - [ ] Stop in the notification ends the track, and its GPX appears in `Portolan/Tracks`.
-- [ ] The track line grows on the map while walking, and the record button shows the recording state.
-- [ ] A shared GPX opens in QGIS.
-- [ ] An imported GPX shows on the map.
-- [ ] Tracks come back after a reinstall when the same folder is chosen.
+- [x] The track line grows on the map while walking, and the record button shows the recording state.
+- [x] A shared GPX opens in QGIS.
+- [x] An imported GPX shows on the map, and its visibility toggle works.
+- [x] Tracks come back after a reinstall when the same folder is chosen.
 
 **Field hardening**
 
 - [x] At night, night mode makes the screen dim red with no white areas, and the map is still readable.
-- [ ] With the touch lock on, rain-like taps and swipes do nothing and the dot keeps moving; pressing Volume Down twice unlocks it. *Locking, unlocking and the unlock hint passed in 0.1.1; the dot while moving is still to test.*
-- [ ] Night mode, touch lock and the GPS interval take effect without restarting the app. *The GPS interval is still to test.*
+- [x] With the touch lock on, rain-like taps and swipes do nothing and the dot keeps moving; pressing Volume Down twice unlocks it.
+- [x] Night mode, touch lock and the GPS interval take effect without restarting the app.
 - [ ] At a 30 s GPS interval, an all-day hike uses noticeably less battery than at 1 s. *Not tested yet.*
 - [x] Two adjacent quads show seamlessly side by side with crop on (tested with `adjacent_west.pdf` and `adjacent_east.pdf` from the fixtures folder).
-- [ ] Dragging a map's handle in the map list moves it, the new order is still there after restarting the app, and where two maps overlap, the one higher in the list is drawn on top (`iso32000_utm19.pdf` and `iso32000_geographic.pdf` overlap). Move up and Move down in the long-press menu do the same. *New in 0.1.2.*
+- [ ] Dragging a map's handle in the map list moves it, the new order is still there after restarting the app, and where two maps overlap, the one higher in the list is drawn on top (`iso32000_utm19.pdf` and `iso32000_geographic.pdf` overlap). Move up and Move down in the long-press menu do the same. *Dragging, stacking and Move up/down passed in 0.1.2; keeping the order after a restart is still to check.*
