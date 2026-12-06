@@ -75,14 +75,10 @@ class QuiltTest {
     }
 
     @Test
-    fun mostRecentlyOpenedSheetIsDrawnOnTopOfTheOthers() {
-        // The large sheet was opened after the quad, so it now covers it; the opened map stays last.
-        val order = Quilt.order(
-            listOf(small.copy(lastOpenedMs = 1_000), large.copy(lastOpenedMs = 2_000), east),
-            "none",
-            view,
-        )
-        assertEquals(listOf("quad-east", "quad", "sheet"), order)
-        assertEquals("quad", Quilt.order(listOf(small, large.copy(lastOpenedMs = 2_000)), "quad", view).last())
+    fun theTopOfTheMapListIsDrawnOnTopTheOpenedMapIncluded() {
+        // Map list: large (0), quad (1), quad-east (2). The large sheet covers the opened quad.
+        val ranked = listOf(small.copy(rank = 1), large.copy(rank = 0), east.copy(rank = 2))
+        assertEquals(listOf("quad-east", "quad", "sheet"), Quilt.order(ranked, "quad", view))
+        assertEquals(listOf("quad-east", "quad", "sheet"), Quilt.order(ranked, "none", view))
     }
 }

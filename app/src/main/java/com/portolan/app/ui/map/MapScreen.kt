@@ -655,8 +655,8 @@ private fun MapContent(
 
 /**
  * The map rasters to show for the current camera, bottom to top: the READY maps in view in
- * [Quilt.order], with [opened] (the opened map's own layer) always on top. Only [opened] before
- * the map view is ready.
+ * [Quilt.order] (the user's map order), with [opened] (the opened map's own layer) in its place,
+ * or on top when it is not among [maps]. Only [opened] before the map view is ready.
  */
 private fun quiltFor(
     controller: MapController,
@@ -672,10 +672,9 @@ private fun quiltFor(
         view.width / density.toDouble(), view.height / density.toDouble(),
     )
     val byId = maps.associateBy { it.layer.id }
-    val below = Quilt.order(maps.map { Quilt.Sheet(it.layer.id, it.footprint, it.lastOpenedMs) }, opened.id, bounds)
-        .filter { it != opened.id }
-        .mapNotNull { byId[it]?.layer }
-    return below + opened
+    val layers = Quilt.order(maps.map { Quilt.Sheet(it.layer.id, it.footprint, it.rank) }, opened.id, bounds)
+        .mapNotNull { id -> if (id == opened.id) opened else byId[id]?.layer }
+    return if (opened.id in byId) layers else layers + opened
 }
 
 /** A small chip over the map's top-right corner, readable on any map colour. */

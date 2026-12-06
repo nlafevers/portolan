@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
@@ -87,6 +86,17 @@ import com.portolan.app.domain.geo.GeoReference
 import com.portolan.app.data.db.RenderState
 import com.portolan.app.data.importer.MapImporter
 import com.portolan.app.data.storage.PortolanFolder
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.CardDefaults
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.zIndex
+import com.portolan.app.domain.maps.MapOrder
 import java.io.File
 import kotlinx.serialization.json.Json
 import java.util.Locale
@@ -205,21 +215,14 @@ fun MapListScreen(
             when {
                 list == null -> Unit
                 list.isEmpty() -> EmptyState(Modifier, onAdd = { addMenuOpen = true })
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(list, key = { it.map.id }) { item ->
-                        MapCard(
-                            item = item,
-                            thumbnail = { viewModel.thumbnailFile(it) },
-                            onClick = { if (item.map.renderState == RenderState.READY) onOpenMap(item.map.id) },
-                            onRename = { renaming = item.map },
-                            onDelete = { deleting = item.map },
-                        )
-                    }
-                }
+                else -> ReorderableMapList(
+                    list = list,
+                    thumbnail = { viewModel.thumbnailFile(it) },
+                    onOpen = { item -> if (item.map.renderState == RenderState.READY) onOpenMap(item.map.id) },
+                    onRename = { renaming = it.map },
+                    onDelete = { deleting = it.map },
+                    onReorder = viewModel::reorder,
+                )
             }
         }
     }
@@ -258,6 +261,135 @@ fun MapListScreen(
     }
 }
 
+/**
+ * The map cards in the user's order. Each card's handle drags it to a new place; the long-press
+ * menu also has Move up and Move down. The top of the list is drawn on top where maps overlap.
+ * [onReorder] receives the new order of map ids, top first, when a drag ends.
+ */
+@Composable
+private fun ReorderableMapList(
+    list: List<MapListItem>,
+    thumbnail: (MapEntity) -> File?,
+    onOpen: (MapListItem) -> Unit,
+    onRename: (MapListItem) -> Unit,
+    onDelete: (MapListItem) -> Unit,
+    onReorder: (List<String>) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // The order being dragged, or just dropped and not yet saved; null shows [list] as it is.
+    var localIds by remember { mutableStateOf<List<String>?>(null) }
+    var draggedId by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(list) {
+        if (draggedId == null && localIds == list.map { it.map.id }) localIds = null
+    }
+    val shown = localIds?.let { ids -> MapOrder.arrange(list, ids) { it.map.id } } ?: list
+    val currentShown by rememberUpdatedState(shown)
+
+    fun commit(ids: List<String>) {
+        localIds = ids
+        onReorder(ids)
+    }
+
+    /** Moves the dragged card past a neighbour once its centre crosses the neighbour's centre. */
+    fun step() {
+        val id = draggedId ?: return
+        val ids = localIds ?: return
+        val visible = listState.layoutInfo.visibleItemsInfo
+        val dragged = visible.firstOrNull { it.key == id } ?: return
+        val centre = dragged.offset + dragOffset + dragged.size / 2f
+        val from = ids.indexOf(id)
+        if (dragged.index != from) return // The last move is not laid out yet.
+        val target = visible.firstOrNull { other ->
+            other.key != id && when {
+                dragOffset > 0 -> other.index == from + 1 && centre > other.offset + other.size / 2f
+                dragOffset < 0 -> other.index == from - 1 && centre < other.offset + other.size / 2f
+                else -> false
+            }
+        } ?: return
+        val newOffset = if (target.index > from) target.offset + target.size - dragged.size else target.offset
+        dragOffset -= newOffset - dragged.offset
+        // Keep the scroll position when the first visible card moves; the list would follow it.
+        if (from == listState.firstVisibleItemIndex || target.index == listState.firstVisibleItemIndex) {
+            val first = listState.firstVisibleItemIndex
+            val firstOffset = listState.firstVisibleItemScrollOffset
+            scope.launch { listState.scrollToItem(first, firstOffset) }
+        }
+        localIds = MapOrder.move(ids, from, target.index)
+    }
+
+    /** Scrolls when the dragged card is pushed past the top or bottom of the list. */
+    fun autoScroll() {
+        val id = draggedId ?: return
+        val info = listState.layoutInfo
+        val dragged = info.visibleItemsInfo.firstOrNull { it.key == id } ?: return
+        val top = dragged.offset + dragOffset
+        val bottom = top + dragged.size
+        val delta = when {
+            bottom > info.viewportEndOffset -> bottom - info.viewportEndOffset
+            top < info.viewportStartOffset -> top - info.viewportStartOffset
+            else -> 0f
+        }
+        if (delta != 0f) dragOffset += listState.dispatchRawDelta(delta / 4f)
+    }
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        itemsIndexed(shown, key = { _, item -> item.map.id }) { index, item ->
+            val id = item.map.id
+            val dragging = draggedId == id
+            val handle = Modifier.pointerInput(id) {
+                detectDragGestures(
+                    onDragStart = {
+                        localIds = currentShown.map { it.map.id }
+                        draggedId = id
+                        dragOffset = 0f
+                    },
+                    onDrag = { change, amount ->
+                        change.consume()
+                        dragOffset += amount.y
+                        step()
+                        autoScroll()
+                    },
+                    onDragEnd = {
+                        draggedId = null
+                        dragOffset = 0f
+                        localIds?.let(::commit)
+                    },
+                    onDragCancel = {
+                        draggedId = null
+                        dragOffset = 0f
+                        localIds?.let(::commit)
+                    },
+                )
+            }
+            val ids = shown.map { it.map.id }
+            MapCard(
+                item = item,
+                thumbnail = thumbnail,
+                onClick = { onOpen(item) },
+                onRename = { onRename(item) },
+                onDelete = { onDelete(item) },
+                onMoveUp = if (index > 0) ({ commit(MapOrder.move(ids, index, index - 1)) }) else null,
+                onMoveDown = if (index < ids.lastIndex) ({ commit(MapOrder.move(ids, index, index + 1)) }) else null,
+                dragging = dragging,
+                dragHandle = handle,
+                modifier = if (dragging) {
+                    Modifier.zIndex(1f).graphicsLayer { translationY = dragOffset }
+                } else {
+                    Modifier.animateItem()
+                },
+            )
+        }
+    }
+}
+
 @Composable
 private fun EmptyState(modifier: Modifier, onAdd: () -> Unit) {
     Column(
@@ -287,12 +419,18 @@ private fun MapCard(
     onClick: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    onMoveUp: (() -> Unit)?,
+    onMoveDown: (() -> Unit)?,
+    dragging: Boolean,
+    dragHandle: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val map = item.map
     var menuOpen by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier) {
         Card(
             modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = { menuOpen = true }),
+            elevation = CardDefaults.cardElevation(defaultElevation = if (dragging) 8.dp else 1.dp),
         ) {
             Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Thumbnail(map, thumbnail)
@@ -334,9 +472,27 @@ private fun MapCard(
                         Text("File missing", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
+                Icon(
+                    Icons.Default.Menu,
+                    contentDescription = "Drag to reorder",
+                    modifier = dragHandle.padding(start = 8.dp).size(48.dp).padding(12.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            onMoveUp?.let { move ->
+                DropdownMenuItem(text = { Text("Move up") }, onClick = {
+                    menuOpen = false
+                    move()
+                })
+            }
+            onMoveDown?.let { move ->
+                DropdownMenuItem(text = { Text("Move down") }, onClick = {
+                    menuOpen = false
+                    move()
+                })
+            }
             DropdownMenuItem(text = { Text("Rename") }, onClick = {
                 menuOpen = false
                 onRename()

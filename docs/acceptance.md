@@ -70,3 +70,4 @@ Status after the runs on v0.1.0 and v0.1.1 (2026-12-04): ticked items passed. A 
 - [ ] Night mode, touch lock and the GPS interval take effect without restarting the app. *The GPS interval is still to test.*
 - [ ] At a 30 s GPS interval, an all-day hike uses noticeably less battery than at 1 s. *Not tested yet.*
 - [x] Two adjacent quads show seamlessly side by side with crop on (tested with `adjacent_west.pdf` and `adjacent_east.pdf` from the fixtures folder).
+- [ ] Dragging a map's handle in the map list moves it, the new order is still there after restarting the app, and where two maps overlap, the one higher in the list is drawn on top (`iso32000_utm19.pdf` and `iso32000_geographic.pdf` overlap). Move up and Move down in the long-press menu do the same. *New in 0.1.2.*
