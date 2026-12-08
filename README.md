@@ -11,7 +11,7 @@ Portolan is a backup and convenience tool. It is not certified for navigation (s
 ## Features
 
 - **Import maps from anywhere:** share a PDF from Drive, Gmail or Files; pick one with the file picker; paste a web link; scan a QR code (such as the one printed on a CalTopo PDF); or drop the PDF into the Portolan folder. Duplicates are caught.
-- **One-tap map list,** with the maps that contain your position listed first.
+- **One-tap map list,** with a "You are here" badge on maps that contain your position, a name search, and a sort menu: stack order (yours, set by dragging), nearest, name or recently opened.
 - **Live position:** a blue dot with an accuracy circle, a center-on-me button with follow mode, and an edge arrow with the distance back to the map when you are off it.
 - **Fast:** each PDF is rendered once at import into image tiles, so opening, panning and zooming never redraw the PDF.
 - **Neatline cropping:** maps are cropped to their map edge by default; the full sheet with its legend, notes and tide tables is one tap away.
@@ -20,7 +20,7 @@ Portolan is a backup and convenience tool. It is not certified for navigation (s
 - **Range and bearing:** tap the map to set a target and see distance, bearing and time en route.
 - **Course over ground:** a vector along your course with ticks at 5, 15 and 30 minutes.
 - **Tracks:** record with one button, keep recording with the screen off, and export as GPX. Import GPX tracks and waypoints as overlays.
-- **Field hardening:** red/black night mode, a touch lock for rain and pockets, a GPS interval setting, and sheet quilting (every map that covers the view is drawn at once, in the map list's order: drag a map's handle to put it higher, and the top of the list is drawn on top; the eye on a map hides it from the others).
+- **Field hardening:** red/black night mode, a touch lock for rain and pockets, a GPS interval setting, and sheet quilting (every map that covers the view is drawn at once, in the map list's order: drag a map's handle in stack order to put it higher, and the top of the stack is drawn on top; the eye on a map hides it from the others).
 
 ## Installing
 

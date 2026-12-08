@@ -1,6 +1,7 @@
 package com.portolan.app.data.settings
 
 import com.portolan.app.domain.geo.LatLon
+import com.portolan.app.domain.maps.MapSort
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -52,6 +53,8 @@ data class Settings(
     val hiddenMaps: List<String> = emptyList(),
     /** Whether the one-time "another map is drawn over this one" hint has been shown. */
     val coverHintShown: Boolean = false,
+    /** The map list's sort, remembered across restarts. */
+    val mapSort: MapSort = MapSort.STACK,
 ) {
     /** Holds [fromPreferences], defined next to the DataStore keys in SettingsRepository.kt. */
     companion object

@@ -98,6 +98,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
 import com.portolan.app.domain.maps.MapOrder
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import com.portolan.app.domain.maps.MapSort
 import java.io.File
 import kotlinx.serialization.json.Json
 import java.util.Locale
@@ -115,6 +122,12 @@ fun MapListScreen(
     onOpenSettings: () -> Unit,
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
+    val shownItems by viewModel.shownItems.collectAsStateWithLifecycle()
+    val sort by viewModel.sort.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
+    val nearestUnavailable by viewModel.nearestUnavailable.collectAsStateWithLifecycle()
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var sortMenuOpen by remember { mutableStateOf(false) }
     val folderUri by viewModel.folderUri.collectAsStateWithLifecycle()
     val linkProgress by viewModel.linkProgress.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
@@ -153,10 +166,40 @@ fun MapListScreen(
                 TopAppBar(
                     title = { Text("Maps") },
                     actions = {
-                        IconButton(onClick = onOpenTracks) { Icon(Icons.Default.List, contentDescription = "Tracks") }
+                        IconButton(onClick = {
+                            if (searchOpen) viewModel.setQuery("")
+                            searchOpen = !searchOpen
+                        }) {
+                            Icon(Icons.Default.Search, contentDescription = if (searchOpen) "Close search" else "Search maps")
+                        }
+                        Box {
+                            IconButton(onClick = { sortMenuOpen = true }) {
+                                Icon(Icons.Default.List, contentDescription = "Sort maps")
+                            }
+                            SortMenu(
+                                expanded = sortMenuOpen,
+                                current = sort,
+                                onDismiss = { sortMenuOpen = false },
+                                onSelect = {
+                                    sortMenuOpen = false
+                                    viewModel.setSort(it)
+                                },
+                            )
+                        }
+                        IconButton(onClick = onOpenTracks) { Icon(AppIcons.Tracks, contentDescription = "Tracks") }
                         IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
                     },
                 )
+                if (searchOpen) {
+                    SearchField(query = query, onQueryChange = viewModel::setQuery)
+                }
+                if (nearestUnavailable) {
+                    Text(
+                        "Your position isn't known yet, so maps are in stack order.",
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 linkProgress?.let { progress ->
                     LinkProgressBar(progress = progress, onCancel = viewModel::cancelLink)
                 }
@@ -208,6 +251,7 @@ fun MapListScreen(
         },
     ) { padding ->
         val list = items
+        val shown = shownItems
         PullToRefreshBox(
             isRefreshing = refreshing,
             onRefresh = viewModel::refresh,
@@ -216,8 +260,14 @@ fun MapListScreen(
             when {
                 list == null -> Unit
                 list.isEmpty() -> EmptyState(Modifier, onAdd = { addMenuOpen = true })
+                shown != null && shown.isEmpty() -> Text(
+                    "No maps match \"${query.trim()}\".",
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
                 else -> ReorderableMapList(
-                    list = list,
+                    list = shown ?: list,
+                    reorderable = sort == MapSort.STACK && query.isBlank(),
                     thumbnail = { viewModel.thumbnailFile(it) },
                     onOpen = { item -> if (item.map.renderState == RenderState.READY) onOpenMap(item.map.id) },
                     onRename = { renaming = it.map },
@@ -267,11 +317,13 @@ fun MapListScreen(
  * The map cards in the user's order. Each card's handle drags it to a new place; the long-press
  * menu also has Move up and Move down. The top of the list is drawn on top where maps overlap,
  * and the eye hides a map from being drawn with the others.
- * [onReorder] receives the new order of map ids, top first, when a drag ends.
+ * [onReorder] receives the new order of map ids, top first, when a drag ends. When not
+ * [reorderable] (another sort, or a search), the handle and the Move items are hidden.
  */
 @Composable
 private fun ReorderableMapList(
     list: List<MapListItem>,
+    reorderable: Boolean,
     thumbnail: (MapEntity) -> File?,
     onOpen: (MapListItem) -> Unit,
     onRename: (MapListItem) -> Unit,
@@ -381,10 +433,10 @@ private fun ReorderableMapList(
                 onRename = { onRename(item) },
                 onDelete = { onDelete(item) },
                 onHiddenChange = { onHiddenChange(item, it) },
-                onMoveUp = if (index > 0) ({ commit(MapOrder.move(ids, index, index - 1)) }) else null,
-                onMoveDown = if (index < ids.lastIndex) ({ commit(MapOrder.move(ids, index, index + 1)) }) else null,
+                onMoveUp = if (reorderable && index > 0) ({ commit(MapOrder.move(ids, index, index - 1)) }) else null,
+                onMoveDown = if (reorderable && index < ids.lastIndex) ({ commit(MapOrder.move(ids, index, index + 1)) }) else null,
                 dragging = dragging,
-                dragHandle = handle,
+                dragHandle = handle.takeIf { reorderable },
                 modifier = if (dragging) {
                     Modifier.zIndex(1f).graphicsLayer { translationY = dragOffset }
                 } else {
@@ -393,6 +445,55 @@ private fun ReorderableMapList(
             )
         }
     }
+}
+
+/** The sort choices, with the current one ticked, and a reminder of what sets the stacking. */
+@Composable
+private fun SortMenu(expanded: Boolean, current: MapSort, onDismiss: () -> Unit, onSelect: (MapSort) -> Unit) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        MapSort.entries.forEach { sort ->
+            DropdownMenuItem(
+                text = { Text(sortLabel(sort)) },
+                onClick = { onSelect(sort) },
+                leadingIcon = {
+                    if (sort == current) Icon(Icons.Default.Check, contentDescription = "Selected") else Spacer(Modifier.size(24.dp))
+                },
+            )
+        }
+        HorizontalDivider()
+        Text(
+            "Maps are drawn on top of each other in stack order, whichever sort you choose.",
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).width(240.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private fun sortLabel(sort: MapSort): String = when (sort) {
+    MapSort.STACK -> "Stack order"
+    MapSort.NEAREST -> "Nearest"
+    MapSort.NAME -> "Name"
+    MapSort.RECENT -> "Recently opened"
+}
+
+/** The search box under the top bar; it filters the list by map name as you type. */
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).focusRequester(focus),
+        placeholder = { Text("Search maps") },
+        singleLine = true,
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) { Icon(Icons.Default.Clear, contentDescription = "Clear search") }
+            }
+        },
+    )
 }
 
 @Composable
@@ -428,7 +529,7 @@ private fun MapCard(
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
     dragging: Boolean,
-    dragHandle: Modifier,
+    dragHandle: Modifier?,
     modifier: Modifier = Modifier,
 ) {
     val map = item.map
@@ -487,17 +588,19 @@ private fun MapCard(
                 }
                 IconToggleButton(checked = !item.hidden, onCheckedChange = { onHiddenChange(!it) }) {
                     Icon(
-                        if (item.hidden) EyeIcons.Hidden else EyeIcons.Visible,
+                        if (item.hidden) AppIcons.Hidden else AppIcons.Visible,
                         contentDescription = if (item.hidden) "Show on other maps" else "Hide on other maps",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Icon(
-                    Icons.Default.Menu,
-                    contentDescription = "Drag to reorder",
-                    modifier = dragHandle.size(48.dp).padding(12.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (dragHandle != null) {
+                    Icon(
+                        Icons.Default.Menu,
+                        contentDescription = "Drag to reorder",
+                        modifier = dragHandle.size(48.dp).padding(12.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {

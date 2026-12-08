@@ -26,6 +26,7 @@ import com.portolan.app.domain.geo.GeoReference
 import com.portolan.app.domain.geo.LatLon
 import com.portolan.app.domain.importer.QrPayload
 import com.portolan.app.domain.maps.MapOrder
+import com.portolan.app.domain.maps.MapSort
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -94,6 +96,36 @@ class MapListViewModel(
             MapOrder.arrange(maps, order) { it.sha256 }
                 .map { MapListItem(it, here != null && contains(it, here), it.sha256 in hidden) }
         }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val savedSort: Flow<MapSort> = settingsRepository.settings.map { it.mapSort }.distinctUntilChanged()
+
+    /** The list's sort, saved in the settings. */
+    val sort: StateFlow<MapSort> = savedSort.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapSort.STACK)
+
+    private val _query = MutableStateFlow("")
+
+    /** The search text; the list shows only maps whose title contains it. Not saved. */
+    val query: StateFlow<String> = _query.asStateFlow()
+
+    /** True when [sort] is Nearest but no position is known, so the list keeps the stack order. */
+    val nearestUnavailable: StateFlow<Boolean> = combine(savedSort, location) { s, here -> s == MapSort.NEAREST && here == null }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** [items] as the list shows them: in [sort]'s order and filtered by [query]. */
+    val shownItems: StateFlow<List<MapListItem>?> =
+        combine(items, savedSort, _query, location) { list, sort, query, here ->
+            list ?: return@combine null
+            val q = query.trim()
+            val entries = list
+                .filter { q.isEmpty() || it.map.title.contains(q, ignoreCase = true) }
+                .map { item ->
+                    val footprint = if (sort == MapSort.NEAREST) footprintOf(item.map) else null
+                    MapSort.Entry(item, item.map.title, item.map.lastOpenedMs, footprint)
+                }
+            MapSort.sorted(entries, sort, here)
+        }
+            .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
@@ -294,8 +326,24 @@ class MapListViewModel(
         }
     }
 
+    fun setSort(sort: MapSort) {
+        viewModelScope.launch { settingsRepository.update { it.copy(mapSort = sort) } }
+    }
+
+    fun setQuery(query: String) {
+        _query.value = query
+    }
+
     private fun contains(map: MapEntity, here: LatLon): Boolean {
-        val geo = synchronized(georefCache) {
+        val geo = geoOf(map) ?: return false
+        return runCatching { geo.contains(here) }.getOrDefault(false)
+    }
+
+    private fun footprintOf(map: MapEntity): List<LatLon>? =
+        geoOf(map)?.let { geo -> runCatching { geo.footprint() }.getOrNull() }
+
+    private fun geoOf(map: MapEntity): GeoReference? =
+        synchronized(georefCache) {
             val cached = georefCache[map.id]
             if (cached != null && cached.first == map.georefJson) {
                 cached.second
@@ -304,9 +352,7 @@ class MapListViewModel(
                 georefCache[map.id] = map.georefJson to parsed
                 parsed
             }
-        } ?: return false
-        return runCatching { geo.contains(here) }.getOrDefault(false)
-    }
+        }
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
