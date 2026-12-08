@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.portolan.app.domain.geo.LatLon
+import com.portolan.app.domain.maps.MapSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -38,6 +39,7 @@ private object Keys {
     /** [Settings.hiddenMaps], one SHA-256 per line. */
     val hiddenMaps = stringPreferencesKey("hiddenMaps")
     val coverHintShown = booleanPreferencesKey("coverHintShown")
+    val mapSort = stringPreferencesKey("mapSort")
 }
 
 /** Maps stored preferences to [Settings]; missing or unknown values fall back to the defaults. */
@@ -62,6 +64,7 @@ fun Settings.Companion.fromPreferences(prefs: Preferences): Settings {
         mapOrder = lines(prefs[Keys.mapOrder]) ?: d.mapOrder,
         hiddenMaps = lines(prefs[Keys.hiddenMaps]) ?: d.hiddenMaps,
         coverHintShown = prefs[Keys.coverHintShown] ?: d.coverHintShown,
+        mapSort = enumOrDefault(prefs[Keys.mapSort], d.mapSort),
     )
 }
 
@@ -112,5 +115,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         prefs.putLines(Keys.mapOrder, s.mapOrder)
         prefs.putLines(Keys.hiddenMaps, s.hiddenMaps)
         prefs[Keys.coverHintShown] = s.coverHintShown
+        prefs[Keys.mapSort] = s.mapSort.name
     }
 }

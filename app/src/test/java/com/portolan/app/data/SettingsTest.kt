@@ -58,4 +58,12 @@ class SettingsTest {
         val prefs = mutablePreferencesOf(stringPreferencesKey("hiddenMaps") to "aaa\nbbb")
         assertEquals(listOf("aaa", "bbb"), Settings.fromPreferences(prefs).hiddenMaps)
     }
+
+    @Test
+    fun mapSortIsReadAndUnknownFallsBackToStackOrder() {
+        val nearest = mutablePreferencesOf(stringPreferencesKey("mapSort") to "NEAREST")
+        assertEquals(com.portolan.app.domain.maps.MapSort.NEAREST, Settings.fromPreferences(nearest).mapSort)
+        val unknown = mutablePreferencesOf(stringPreferencesKey("mapSort") to "SIZE")
+        assertEquals(com.portolan.app.domain.maps.MapSort.STACK, Settings.fromPreferences(unknown).mapSort)
+    }
 }
