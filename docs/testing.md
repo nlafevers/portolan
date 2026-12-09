@@ -2,7 +2,7 @@
 
 The unit tests (`./gradlew testDebugUnitTest`) cover the GeoPDF reader, the coordinate maths and the app's logic. Everything that needs a real phone, GPS, the camera or the outdoors is checked by hand against this list. The fixture PDFs are in [`app/src/test/resources/fixtures/`](../app/src/test/resources/fixtures/README.md); copy them to the phone first.
 
-**Status as of v0.1.5 (2026-12-09):** a ticked item has passed on a phone. A note in *italics* says what is still open. When a release changes a feature, untick its item until it has been checked again.
+**Status as of v0.1.6 (2026-12-09):** a ticked item has passed on a phone. A note in *italics* says what is still open. When a release changes a feature, untick its item until it has been checked again.
 
 **First launch and the Portolan folder**
 
@@ -39,15 +39,15 @@ The unit tests (`./gradlew testDebugUnitTest`) cover the GeoPDF reader, the coor
 - [x] A QGIS GeoPDF of an area you know (such as the Wild River map) lines up with a known landmark.
 - [x] The position dot appears within seconds outdoors, and the accuracy circle shrinks as the fix improves.
 - [x] Follow mode tracks you while walking and stops after a pan.
-- [ ] Off the map (for example at home with a Wild River map open), the arrow in the top-left corner, beside the chips, points toward the map with a plausible distance and turns as the map rotates; tapping it shows the map and your position. With the position on the map but off screen, the arrow points to it and tapping it centers on you. *Moved to the top-left corner in 0.1.5; not tested yet.*
+- [ ] Off the map (for example at home with a Wild River map open), the arrow in the top-left corner points toward the map with a plausible distance and turns as the map rotates; tapping it shows the map and your position. With the position on the map but off screen, the arrow points to it and tapping it centers on you. *Moved to the top-left corner in 0.1.5; not tested yet.*
 - [x] The coordinate readout matches another GPS app.
 - [x] The legend and notes of a 24 × 40 in QGIS map are readable in the full-sheet view.
 
 **Profiles and navigation tools**
 
-- [x] Switching to Marine changes the readout to DDM, knots and NM at once.
-- [x] The first time Marine is chosen, the one-line safety banner shows.
-- [ ] Every bearing on screen carries °T or °M, and in Magnetic mode agrees with a hand compass within a few degrees. *Roughly right; a careful compass check is still to do.*
+- [ ] Switching **Profile** to Marine in the map's ⋮ menu changes the readout to DDM, knots and NM at once. *Moved from a chip to the menu in 0.1.6; retest.*
+- [ ] The first time Marine is chosen, the one-line safety banner shows. *Retest after the move to the menu in 0.1.6.*
+- [ ] **North** in the map's ⋮ menu switches between true and magnetic. Every bearing on screen carries °T or °M, and in Magnetic mode agrees with a hand compass within a few degrees. *Roughly right; a careful compass check is still to do.*
 - [ ] Tapping a summit shows a plausible distance and bearing. *Roughly right; a careful check is still to do.*
 - [ ] In a moving car or boat, the course-over-ground vector points along the road or course. *Not tested yet.*
 - [ ] Turning off **Course line in Land** in Settings hides the course line in Land at once, and Marine still shows it. *New in 0.1.5; not tested yet.*
@@ -68,6 +68,7 @@ The unit tests (`./gradlew testDebugUnitTest`) cover the GeoPDF reader, the coor
 - [x] With the touch lock on, rain-like taps and swipes do nothing and the dot keeps moving; pressing Volume Down twice unlocks it.
 - [x] Night mode, touch lock and the GPS interval take effect without restarting the app.
 - [ ] At a 30 s GPS interval, an all-day hike uses noticeably less battery than at 1 s. *Not tested yet.*
+- [ ] **Crop to map edge** is in Settings (no longer in the map menu) and switching it there crops or uncrops an open map when you go back to it. *Moved in 0.1.6; not tested yet.*
 - [x] Two adjacent quads show seamlessly side by side with crop on (tested with `adjacent_west.pdf` and `adjacent_east.pdf` from the fixtures folder).
 
 **Map list**
