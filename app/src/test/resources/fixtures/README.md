@@ -27,7 +27,7 @@ Proj4J 1.5.0 reproduces the EPSG 26919 and EPSG 3395 corner values to within 1e-
 
 ## Links for the import checks
 
-The acceptance checklist in the main README needs a few links to try on the phone:
+The [phone checks](../../../../../docs/testing.md) need a few links to try on the phone:
 
 - Direct link to a GeoPDF: <https://raw.githubusercontent.com/nlafevers/portolan/main/app/src/test/resources/fixtures/iso32000_utm19_margin.pdf>
 - Web page that links to a PDF: this page on GitHub,

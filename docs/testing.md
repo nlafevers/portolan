@@ -1,8 +1,8 @@
-# Acceptance checklist
+# Testing on a phone
 
-These checks need a real phone. Do them in order on a fresh install. The fixture PDFs are in [`app/src/test/resources/fixtures/`](../app/src/test/resources/fixtures/README.md); copy them to the phone first.
+The unit tests (`./gradlew testDebugUnitTest`) cover the GeoPDF reader, the coordinate maths and the app's logic. Everything that needs a real phone, GPS, the camera or the outdoors is checked by hand against this list. The fixture PDFs are in [`app/src/test/resources/fixtures/`](../app/src/test/resources/fixtures/README.md); copy them to the phone first.
 
-Status after the runs on v0.1.0, v0.1.1 and v0.1.2 (2026-12-04 to 2026-12-06): ticked items passed. A note in *italics* says what is still open; "retest in 0.1.1" means it failed in 0.1.0 and has a fix waiting to be checked.
+**Status as of v0.1.4 (2026-12-09):** a ticked item has passed on a phone. A note in *italics* says what is still open. When a release changes a feature, untick its item until it has been checked again.
 
 **First launch and the Portolan folder**
 
@@ -68,9 +68,12 @@ Status after the runs on v0.1.0, v0.1.1 and v0.1.2 (2026-12-04 to 2026-12-06): t
 - [x] Night mode, touch lock and the GPS interval take effect without restarting the app.
 - [ ] At a 30 s GPS interval, an all-day hike uses noticeably less battery than at 1 s. *Not tested yet.*
 - [x] Two adjacent quads show seamlessly side by side with crop on (tested with `adjacent_west.pdf` and `adjacent_east.pdf` from the fixtures folder).
+
+**Map list**
+
 - [ ] Dragging a map's handle in the map list moves it, the new order is still there after restarting the app, and where two maps overlap, the one higher in the list is drawn on top (`iso32000_utm19.pdf` and `iso32000_geographic.pdf` overlap). Move up and Move down in the long-press menu do the same. *Dragging, stacking and Move up/down passed in 0.1.2; keeping the order after a restart is still to check.*
-- [ ] Tapping the eye on a map card hides that map from the other maps (and from "Switch to"), the card says "Hidden on other maps", and the map still opens on its own. Tapping it again brings it back. *New in 0.1.3.*
-- [ ] The first time a map higher in the list covers the open map, a one-time hint explains it. *New in 0.1.3.*
-- [ ] The sort menu (the list icon in the map list) offers Stack order, Nearest, Name and Recently opened; Nearest puts the maps you are on first. Drag handles and Move up/down appear only in Stack order, and the stacking on the map does not change with the sort. The chosen sort comes back after swiping the app away and opening it again. *New in 0.1.4.*
-- [ ] Search filters the list by map name as you type, and closing it shows every map again. *New in 0.1.4.*
-- [ ] The Tracks button (the line with dots) opens Tracks. *New in 0.1.4.*
+- [ ] Tapping the eye on a map card hides that map from the other maps (and from "Switch to"), the card says "Hidden on other maps", and the map still opens on its own. Tapping it again brings it back. *Not tested yet.*
+- [ ] The first time a map higher in the list covers the open map, a one-time hint explains it. *Not tested yet.*
+- [ ] The sort menu (the list icon in the map list) offers Stack order, Nearest, Name and Recently opened; Nearest puts the maps you are on first. Drag handles and Move up/down appear only in Stack order, and the stacking on the map does not change with the sort. The chosen sort comes back after swiping the app away and opening it again. *Not tested yet.*
+- [ ] Search filters the list by map name as you type, and closing it shows every map again. *Not tested yet.*
+- [ ] The Tracks button (the line with dots) opens Tracks. *Not tested yet.*

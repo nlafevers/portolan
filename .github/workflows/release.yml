@@ -1,5 +1,6 @@
 # Builds a signed release APK and publishes it as a GitHub Release whenever a
-# version tag (for example v0.1.0) is pushed. See docs/releasing.md.
+# version tag (for example v0.1.0) is pushed. The tag must be v + versionName, and the
+# PORTOLAN_KEYSTORE_BASE64, PORTOLAN_KEYSTORE_PASSWORD and PORTOLAN_KEY_ALIAS secrets must be set.
 name: Release
 
 on:
