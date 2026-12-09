@@ -117,6 +117,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
             Hint("Marine always uses degrees and decimal minutes.")
+            Toggle(
+                "Course line in Land",
+                "A line ahead of you to where you'll be in 5, 15 and 30 minutes",
+                s.landCourseLine,
+            ) { on -> update { it.copy(landCourseLine = on) } }
+            Hint("Marine always shows the course line.")
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Toggle("Keep screen on", "While a map is open", s.keepScreenOn) { on ->

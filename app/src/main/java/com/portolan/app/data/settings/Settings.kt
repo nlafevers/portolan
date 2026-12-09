@@ -53,6 +53,8 @@ data class Settings(
     val hiddenMaps: List<String> = emptyList(),
     /** Whether the one-time "another map is drawn over this one" hint has been shown. */
     val coverHintShown: Boolean = false,
+    /** Whether the Land profile draws the course-over-ground line (Marine always does). */
+    val landCourseLine: Boolean = true,
     /** The map list's sort, remembered across restarts. */
     val mapSort: MapSort = MapSort.STACK,
 ) {

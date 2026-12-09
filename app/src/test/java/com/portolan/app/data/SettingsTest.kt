@@ -66,4 +66,11 @@ class SettingsTest {
         val unknown = mutablePreferencesOf(stringPreferencesKey("mapSort") to "SIZE")
         assertEquals(com.portolan.app.domain.maps.MapSort.STACK, Settings.fromPreferences(unknown).mapSort)
     }
+
+    @Test
+    fun landCourseLineDefaultsToOnAndCanBeTurnedOff() {
+        assertEquals(true, Settings.fromPreferences(emptyPreferences()).landCourseLine)
+        val off = mutablePreferencesOf(androidx.datastore.preferences.core.booleanPreferencesKey("landCourseLine") to false)
+        assertEquals(false, Settings.fromPreferences(off).landCourseLine)
+    }
 }
