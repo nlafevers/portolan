@@ -40,6 +40,7 @@ private object Keys {
     val hiddenMaps = stringPreferencesKey("hiddenMaps")
     val coverHintShown = booleanPreferencesKey("coverHintShown")
     val mapSort = stringPreferencesKey("mapSort")
+    val landCourseLine = booleanPreferencesKey("landCourseLine")
 }
 
 /** Maps stored preferences to [Settings]; missing or unknown values fall back to the defaults. */
@@ -65,6 +66,7 @@ fun Settings.Companion.fromPreferences(prefs: Preferences): Settings {
         hiddenMaps = lines(prefs[Keys.hiddenMaps]) ?: d.hiddenMaps,
         coverHintShown = prefs[Keys.coverHintShown] ?: d.coverHintShown,
         mapSort = enumOrDefault(prefs[Keys.mapSort], d.mapSort),
+        landCourseLine = prefs[Keys.landCourseLine] ?: d.landCourseLine,
     )
 }
 
@@ -116,5 +118,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         prefs.putLines(Keys.hiddenMaps, s.hiddenMaps)
         prefs[Keys.coverHintShown] = s.coverHintShown
         prefs[Keys.mapSort] = s.mapSort.name
+        prefs[Keys.landCourseLine] = s.landCourseLine
     }
 }

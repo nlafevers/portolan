@@ -2,7 +2,7 @@
 
 The unit tests (`./gradlew testDebugUnitTest`) cover the GeoPDF reader, the coordinate maths and the app's logic. Everything that needs a real phone, GPS, the camera or the outdoors is checked by hand against this list. The fixture PDFs are in [`app/src/test/resources/fixtures/`](../app/src/test/resources/fixtures/README.md); copy them to the phone first.
 
-**Status as of v0.1.4 (2026-12-09):** a ticked item has passed on a phone. A note in *italics* says what is still open. When a release changes a feature, untick its item until it has been checked again.
+**Status as of v0.1.5 (2026-12-09):** a ticked item has passed on a phone. A note in *italics* says what is still open. When a release changes a feature, untick its item until it has been checked again.
 
 **First launch and the Portolan folder**
 
@@ -50,6 +50,7 @@ The unit tests (`./gradlew testDebugUnitTest`) cover the GeoPDF reader, the coor
 - [ ] Every bearing on screen carries °T or °M, and in Magnetic mode agrees with a hand compass within a few degrees. *Roughly right; a careful compass check is still to do.*
 - [ ] Tapping a summit shows a plausible distance and bearing. *Roughly right; a careful check is still to do.*
 - [ ] In a moving car or boat, the course-over-ground vector points along the road or course. *Not tested yet.*
+- [ ] Turning off **Course line in Land** in Settings hides the course line in Land at once, and Marine still shows it. *New in 0.1.5; not tested yet.*
 
 **Tracks and GPX**
 

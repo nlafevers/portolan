@@ -427,8 +427,11 @@ private fun MapContent(
         )
     }
     // Course-over-ground vector from the live position; hidden when stale, slower than 0.5 m/s,
-    // or at GPS intervals too long for a meaningful course (15 s and 30 s).
-    val courseAllowed = LocationRepository.showsCourse(settings.gpsIntervalS)
+    // at GPS intervals too long for a meaningful course (15 s and 30 s), or in Land when the
+    // course-line setting is off.
+    // In Land, the course line can also be turned off in the settings.
+    val courseAllowed = LocationRepository.showsCourse(settings.gpsIntervalS) &&
+        (settings.profile == Profile.MARINE || settings.landCourseLine)
     LaunchedEffect(controller, fix, course, stale, hasLocation, courseAllowed) {
         val f = fix?.takeIf { hasLocation && !stale && courseAllowed }
         val sog = course?.sogMps

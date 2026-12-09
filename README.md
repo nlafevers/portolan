@@ -18,7 +18,7 @@ Portolan is a backup and convenience tool. It is not certified for navigation (s
 - **Land / Marine profile:** one chip switches units (mi/ft or km/m vs nautical miles and knots) and the coordinate readout (UTM, MGRS or lat/lon vs degrees and decimal minutes for a radio call).
 - **True or magnetic bearings,** with offline declination. Every bearing shows °T or °M.
 - **Range and bearing:** tap the map to set a target and see distance, bearing and time en route.
-- **Course over ground:** a vector along your course with ticks at 5, 15 and 30 minutes.
+- **Course over ground:** a vector along your course with ticks at 5, 15 and 30 minutes (it can be turned off for Land in Settings).
 - **Tracks:** record with one button, keep recording with the screen off, and export as GPX. Import GPX tracks and waypoints as overlays.
 - **Field hardening:** red/black night mode, a touch lock for rain and pockets, a GPS interval setting, and sheet quilting (every map that covers the view is drawn at once, in the map list's order: drag a map's handle in stack order to put it higher, and the top of the stack is drawn on top; the eye on a map hides it from the others).
 
