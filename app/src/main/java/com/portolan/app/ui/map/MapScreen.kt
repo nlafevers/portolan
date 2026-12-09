@@ -514,7 +514,10 @@ private fun MapContent(
     LaunchedEffect(controller, navTarget) { controller.showTarget(navTarget?.lat, navTarget?.lon) }
 
     // "Switch to <title>" while the position is off the opened map and on another READY map. A
-    // dismissed offer is not made again until the offered map changes; the camera never moves.
+    // dismissed offer is not made again until the offered map changes. Switching opens that map
+    // and centres on the position with follow on: the offered map may be far from the view (for
+    // example after opening a map you are not on), and without the move the switch looked as if
+    // it did nothing (beta feedback).
     val snackbarHostState = remember { SnackbarHostState() }
     val switchOffer by viewModel.switchOffer.collectAsState()
     var dismissedOffer by rememberSaveable { mutableStateOf<String?>(null) }
@@ -527,7 +530,11 @@ private fun MapContent(
             duration = SnackbarDuration.Indefinite,
         )
         when (result) {
-            SnackbarResult.ActionPerformed -> viewModel.openMap(offer.layer.id)
+            SnackbarResult.ActionPerformed -> {
+                viewModel.openMap(offer.layer.id)
+                viewModel.fix.value?.let { controller.panTo(it.latitude, it.longitude) }
+                viewModel.setFollow(true)
+            }
             SnackbarResult.Dismissed -> dismissedOffer = offer.layer.id
         }
     }

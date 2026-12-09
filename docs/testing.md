@@ -2,7 +2,7 @@
 
 The unit tests (`./gradlew testDebugUnitTest`) cover the GeoPDF reader, the coordinate maths and the app's logic. Everything that needs a real phone, GPS, the camera or the outdoors is checked by hand against this list. The fixture PDFs are in [`app/src/test/resources/fixtures/`](../app/src/test/resources/fixtures/README.md); copy them to the phone first.
 
-**Status as of v0.1.6 (2026-12-09):** a ticked item has passed on a phone. A note in *italics* says what is still open. When a release changes a feature, untick its item until it has been checked again.
+**Status as of v0.1.7 (2026-12-09):** a ticked item has passed on a phone. A note in *italics* says what is still open. When a release changes a feature, untick its item until it has been checked again.
 
 **First launch and the Portolan folder**
 
@@ -40,6 +40,7 @@ The unit tests (`./gradlew testDebugUnitTest`) cover the GeoPDF reader, the coor
 - [x] The position dot appears within seconds outdoors, and the accuracy circle shrinks as the fix improves.
 - [x] Follow mode tracks you while walking and stops after a pan.
 - [ ] Off the map (for example at home with a Wild River map open), the arrow in the top-left corner points toward the map with a plausible distance and turns as the map rotates; tapping it shows the map and your position. With the position on the map but off screen, the arrow points to it and tapping it centers on you. *Moved to the top-left corner in 0.1.5; not tested yet.*
+- [ ] Opening a map you are not on offers "Switch to <the map you are on>"; tapping Switch opens that map, centres on your position and turns follow on, and tapping X dismisses the offer. *Fixed in 0.1.7: Switch used to change the map without moving the view.*
 - [x] The coordinate readout matches another GPS app.
 - [x] The legend and notes of a 24 × 40 in QGIS map are readable in the full-sheet view.
 
