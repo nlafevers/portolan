@@ -110,9 +110,9 @@ Requirements: JDK 21 and the Android SDK with `platforms;android-36` and `build-
 
 The debug APK is written to `app/build/outputs/apk/debug/`. Debug builds install as `com.portolan.app.debug`, alongside a release install.
 
-Releases are published automatically when a version tag is pushed; see [`docs/releasing.md`](docs/releasing.md).
+Releases are built, signed and published by GitHub Actions when a version tag is pushed.
 
-The app was built one step at a time from [`roadmap.md`](roadmap.md), the development plan, which records every design decision and the reasons for it. The checks that need a real phone are in [`docs/acceptance.md`](docs/acceptance.md).
+The app was built one step at a time from [`roadmap.md`](roadmap.md), the development plan, which records every design decision and the reasons for it. The checks that need a real phone, and how far they have got, are in [`docs/testing.md`](docs/testing.md).
 
 Test fixtures for the GeoPDF reader are in [`app/src/test/resources/fixtures/`](app/src/test/resources/fixtures/README.md), made by [`tools/make_fixtures.py`](tools/make_fixtures.py).
 

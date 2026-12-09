@@ -769,7 +769,7 @@ Goal: a README, the safety screen, lint clean, and a device checklist.
 
 Acceptance criteria for Phase 9:
 
-- A fresh clone builds and tests green; the README's acceptance checklist covers every manual check in this roadmap.
+- A fresh clone builds and tests green; the phone checklist (now [`docs/testing.md`](docs/testing.md)) covers every manual check in this roadmap.
 
 ## Notes For Future Implementers
 
