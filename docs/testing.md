@@ -39,7 +39,7 @@ The unit tests (`./gradlew testDebugUnitTest`) cover the GeoPDF reader, the coor
 - [x] A QGIS GeoPDF of an area you know (such as the Wild River map) lines up with a known landmark.
 - [x] The position dot appears within seconds outdoors, and the accuracy circle shrinks as the fix improves.
 - [x] Follow mode tracks you while walking and stops after a pan.
-- [x] Off the map (for example at home with a Wild River map open), the edge arrow points toward the map with a plausible distance, clear of the chips at the top.
+- [ ] Off the map (for example at home with a Wild River map open), the arrow in the top-left corner, beside the chips, points toward the map with a plausible distance and turns as the map rotates; tapping it shows the map and your position. With the position on the map but off screen, the arrow points to it and tapping it centers on you. *Moved to the top-left corner in 0.1.5; not tested yet.*
 - [x] The coordinate readout matches another GPS app.
 - [x] The legend and notes of a 24 × 40 in QGIS map are readable in the full-sheet view.
 

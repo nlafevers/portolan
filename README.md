@@ -12,7 +12,7 @@ Portolan is a backup and convenience tool. It is not certified for navigation (s
 
 - **Import maps from anywhere:** share a PDF from Drive, Gmail or Files; pick one with the file picker; paste a web link; scan a QR code (such as the one printed on a CalTopo PDF); or drop the PDF into the Portolan folder. Duplicates are caught.
 - **One-tap map list,** with a "You are here" badge on maps that contain your position, a name search, and a sort menu: stack order (yours, set by dragging), nearest, name or recently opened.
-- **Live position:** a blue dot with an accuracy circle, a center-on-me button with follow mode, and an edge arrow with the distance back to the map when you are off it.
+- **Live position:** a blue dot with an accuracy circle, a center-on-me button with follow mode, and an arrow in the top-left corner with the distance back to the map when you are off it.
 - **Fast:** each PDF is rendered once at import into image tiles, so opening, panning and zooming never redraw the PDF.
 - **Neatline cropping:** maps are cropped to their map edge by default; the full sheet with its legend, notes and tide tables is one tap away.
 - **Land / Marine profile:** one chip switches units (mi/ft or km/m vs nautical miles and knots) and the coordinate readout (UTM, MGRS or lat/lon vs degrees and decimal minutes for a radio call).
