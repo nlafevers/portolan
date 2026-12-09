@@ -529,34 +529,6 @@ private fun MapContent(
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             AndroidView(factory = { controller.mapView }, modifier = Modifier.fillMaxSize())
             val position = fix?.takeIf { hasLocation }?.let { LatLon(it.latitude, it.longitude) }
-            OffMapIndicator(
-                controller = controller,
-                position = position,
-                footprint = state.footprint,
-                cameraTick = cameraTick,
-                units = settings.unitSystem(),
-                onShowBoth = {
-                    val p = position ?: return@OffMapIndicator
-                    viewModel.setFollow(false)
-                    minZoomLifted = true
-                    controller.setZoomRange(0.0, state.maxZoom.toDouble())
-                    val e = state.extent
-                    controller.fitBounds(
-                        GeoBounds(
-                            west = minOf(e.west, p.lon),
-                            south = minOf(e.south, p.lat),
-                            east = maxOf(e.east, p.lon),
-                            north = maxOf(e.north, p.lat),
-                        ),
-                        paddingPx,
-                    )
-                },
-                onShowPosition = {
-                    val p = position ?: return@OffMapIndicator
-                    controller.panTo(p.lat, p.lon)
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
             FloatingActionButton(
                 onClick = {
                     if (!hasLocation) {
@@ -596,9 +568,41 @@ private fun MapContent(
             ) {
                 if (marineBanner) MarineBanner(onDismiss = { marineBanner = false })
                 Row(
-                    modifier = Modifier.padding(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // Off the map, or the position off screen: an arrow in the top-left corner,
+                    // clear of the body of the map (beta feedback).
+                    Box(modifier = Modifier.weight(1f)) {
+                        OffMapIndicator(
+                            controller = controller,
+                            position = position,
+                            footprint = state.footprint,
+                            cameraTick = cameraTick,
+                            units = settings.unitSystem(),
+                            onShowBoth = {
+                                val p = position ?: return@OffMapIndicator
+                                viewModel.setFollow(false)
+                                minZoomLifted = true
+                                controller.setZoomRange(0.0, state.maxZoom.toDouble())
+                                val e = state.extent
+                                controller.fitBounds(
+                                    GeoBounds(
+                                        west = minOf(e.west, p.lon),
+                                        south = minOf(e.south, p.lat),
+                                        east = maxOf(e.east, p.lon),
+                                        north = maxOf(e.north, p.lat),
+                                    ),
+                                    paddingPx,
+                                )
+                            },
+                            onShowPosition = {
+                                val p = position ?: return@OffMapIndicator
+                                controller.panTo(p.lat, p.lon)
+                            },
+                        )
+                    }
                     MapChip(
                         label = if (settings.northReference == NorthReference.MAGNETIC) "°M" else "°T",
                         description = "North reference; tap to switch between true and magnetic",
