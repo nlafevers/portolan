@@ -23,8 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -196,17 +194,39 @@ fun MapScreen(
                                         onOpenSheet(viewModel.openedId.value)
                                     },
                                 )
-                                // Switches the tile URL's crop value through the saved setting.
+                                // Land/Marine and true/magnetic: moved here from chips on the map
+                                // (beta feedback); the menu stays open so both can be changed.
                                 DropdownMenuItem(
-                                    text = { Text("Crop to map edge") },
+                                    text = { Text("Profile") },
                                     onClick = {
-                                        val crop = !settings.crop
                                         scope.launch {
                                             (context.applicationContext as PortolanApplication).container
-                                                .settingsRepository.update { it.copy(crop = crop) }
+                                                .settingsRepository.update {
+                                                    it.copy(profile = if (it.profile == Profile.LAND) Profile.MARINE else Profile.LAND)
+                                                }
                                         }
                                     },
-                                    trailingIcon = { Checkbox(checked = settings.crop, onCheckedChange = null) },
+                                    trailingIcon = { Text(if (settings.profile == Profile.MARINE) "Marine" else "Land") },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("North") },
+                                    onClick = {
+                                        scope.launch {
+                                            (context.applicationContext as PortolanApplication).container
+                                                .settingsRepository.update {
+                                                    it.copy(
+                                                        northReference = if (it.northReference == NorthReference.TRUE) {
+                                                            NorthReference.MAGNETIC
+                                                        } else {
+                                                            NorthReference.TRUE
+                                                        },
+                                                    )
+                                                }
+                                        }
+                                    },
+                                    trailingIcon = {
+                                        Text(if (settings.northReference == NorthReference.MAGNETIC) "Magnetic (°M)" else "True (°T)")
+                                    },
                                 )
                                 // Red, dimmed field night mode; saved, and applied app-wide by MainActivity.
                                 DropdownMenuItem(
@@ -322,6 +342,12 @@ private fun MapContent(
     }
     // The one-time safety banner, shown after the first ever switch to Marine.
     var marineBanner by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(settings.profile, settings.marineBannerShown) {
+        if (settings.profile == Profile.MARINE && !settings.marineBannerShown) {
+            marineBanner = true
+            settingsRepository.update { it.copy(marineBannerShown = true) }
+        }
+    }
 
     // Forward the lifecycle to the MapView, and take it down step by step when the screen leaves.
     DisposableEffect(lifecycle, controller, viewModel) {
@@ -576,7 +602,7 @@ private fun MapContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // Off the map, or the position off screen: an arrow in the top-left corner,
-                    // clear of the body of the map (beta feedback).
+                    // clear of the body of the map (beta feedback). Nothing else sits up here.
                     Box(modifier = Modifier.weight(1f)) {
                         OffMapIndicator(
                             controller = controller,
@@ -606,41 +632,6 @@ private fun MapContent(
                             },
                         )
                     }
-                    MapChip(
-                        label = if (settings.northReference == NorthReference.MAGNETIC) "°M" else "°T",
-                        description = "North reference; tap to switch between true and magnetic",
-                        onClick = {
-                            scope.launch {
-                                settingsRepository.update {
-                                    it.copy(
-                                        northReference = if (it.northReference == NorthReference.TRUE) {
-                                            NorthReference.MAGNETIC
-                                        } else {
-                                            NorthReference.TRUE
-                                        },
-                                    )
-                                }
-                            }
-                        },
-                    )
-                    MapChip(
-                        label = settings.profile.name,
-                        description = "Profile; tap to switch between Land and Marine",
-                        onClick = {
-                            scope.launch {
-                                var firstMarine = false
-                                settingsRepository.update {
-                                    val toMarine = it.profile == Profile.LAND
-                                    firstMarine = toMarine && !it.marineBannerShown
-                                    it.copy(
-                                        profile = if (toMarine) Profile.MARINE else Profile.LAND,
-                                        marineBannerShown = it.marineBannerShown || toMarine,
-                                    )
-                                }
-                                if (firstMarine) marineBanner = true
-                            }
-                        },
-                    )
                 }
             }
             // Range and bearing: an overlay at the bottom of the map, so setting a target never
@@ -705,17 +696,6 @@ private fun quiltFor(
     val layers = Quilt.order(maps.map { Quilt.Sheet(it.layer.id, it.footprint, it.rank) }, opened.id, bounds)
         .mapNotNull { id -> if (id == opened.id) opened else byId[id]?.layer }
     return if (opened.id in byId) layers else layers + opened
-}
-
-/** A small chip over the map's top-right corner, readable on any map colour. */
-@Composable
-private fun MapChip(label: String, description: String, onClick: () -> Unit) {
-    AssistChip(
-        onClick = onClick,
-        label = { Text(label) },
-        modifier = Modifier.semantics { contentDescription = description },
-        colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surface),
-    )
 }
 
 /** The marine safety line, shown once: the first time the Marine profile is chosen. */
