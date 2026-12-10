@@ -252,6 +252,13 @@ class MapController(context: Context) {
         style?.let { updateOverlays(it) }
     }
 
+    /** Moves the camera to ([lat], [lon]) at once, keeping zoom and bearing. */
+    fun jumpTo(lat: Double, lon: Double) {
+        val m = map ?: return
+        pendingFit = null
+        m.moveCamera(CameraUpdateFactory.newLatLng(LatLng(lat, lon)))
+    }
+
     /** Pans the camera to ([lat], [lon]) with a short animation, keeping zoom and bearing. */
     fun panTo(lat: Double, lon: Double) {
         val m = map ?: return
@@ -302,23 +309,36 @@ class MapController(context: Context) {
      */
     private fun installMapLayers(style: Style) {
         if (installedMaps == maps) return
-        for (spec in installedMaps) {
-            style.removeLayer(layerId(spec.id))
-            style.removeSource(sourceId(spec.id))
+        // Keep every source that is still wanted unchanged: removing a source throws away its
+        // tiles, and rebuilding every map on each change made switching maps slow (beta feedback).
+        val plan = LayerPlan.of(installedMaps, maps)
+        for (id in plan.dropSources) {
+            style.removeLayer(layerId(id))
+            style.removeSource(sourceId(id))
         }
-        for (spec in maps) {
-            val tileSet = TileSet(TILEJSON_VERSION, spec.tileUrl).apply {
-                setBounds(
-                    spec.bounds.west.toFloat(), spec.bounds.south.toFloat(),
-                    spec.bounds.east.toFloat(), spec.bounds.north.toFloat(),
-                )
-                setMinZoom(spec.minZoom.toFloat())
-                setMaxZoom(spec.maxZoom.toFloat())
+        for (id in plan.detachLayers) style.removeLayer(layerId(id))
+        // From the top down, each missing layer goes just below the one above it, or below the
+        // overlays for the top map; layers already in place keep their (correct) relative order.
+        val firstOverlay = OVERLAY_LAYERS.firstOrNull { style.getLayer(it) != null }
+        var above: String? = firstOverlay
+        for (spec in maps.asReversed()) {
+            if (style.getSource(sourceId(spec.id)) == null) {
+                val tileSet = TileSet(TILEJSON_VERSION, spec.tileUrl).apply {
+                    setBounds(
+                        spec.bounds.west.toFloat(), spec.bounds.south.toFloat(),
+                        spec.bounds.east.toFloat(), spec.bounds.north.toFloat(),
+                    )
+                    setMinZoom(spec.minZoom.toFloat())
+                    setMaxZoom(spec.maxZoom.toFloat())
+                }
+                style.addSource(RasterSource(sourceId(spec.id), tileSet, TILE_SIZE))
             }
-            style.addSource(RasterSource(sourceId(spec.id), tileSet, TILE_SIZE))
-            val layer = RasterLayer(layerId(spec.id), sourceId(spec.id))
-            val firstOverlay = OVERLAY_LAYERS.firstOrNull { style.getLayer(it) != null }
-            if (firstOverlay != null) style.addLayerBelow(layer, firstOverlay) else style.addLayer(layer)
+            if (style.getLayer(layerId(spec.id)) == null) {
+                val layer = RasterLayer(layerId(spec.id), sourceId(spec.id))
+                val anchor = above
+                if (anchor != null) style.addLayerBelow(layer, anchor) else style.addLayer(layer)
+            }
+            above = layerId(spec.id)
         }
         installedMaps = maps
         applyNightMode(style)
