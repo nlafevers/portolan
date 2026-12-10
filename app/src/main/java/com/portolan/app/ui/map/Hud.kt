@@ -58,7 +58,8 @@ fun Settings.formatBearing(trueDeg: Double, declinationDeg: Double?): String =
     }
 
 /**
- * The bottom strip of the map: the position in the profile's coordinate format, `±accuracy`, and
+ * The bottom strip of the map: the position in the profile's coordinate format, `±accuracy`, the
+ * magnetic declination at the position, and
  * speed and course over ground while moving ([sogMps] and [cogDeg], smoothed by the caller; course
  * in the settings' north reference, using [declinationDeg] for magnetic). Tapping the coordinates calls [onCycleFormat]
  * (Land only; Marine is always DDM); a long press copies them to the clipboard.
@@ -105,6 +106,10 @@ fun Hud(
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     if (fix.hasAccuracy()) {
                         HudValue("±${UnitsFormat.distance(fix.accuracy.toDouble(), units)}")
+                    }
+                    // Declination at the current fix (World Magnetic Model), always shown.
+                    if (declinationDeg != null) {
+                        HudValue(UnitsFormat.declination(declinationDeg))
                     }
                     if (sogMps != null && sogMps >= MOVING_MPS) {
                         HudValue("SOG ${UnitsFormat.speed(sogMps, units)}")

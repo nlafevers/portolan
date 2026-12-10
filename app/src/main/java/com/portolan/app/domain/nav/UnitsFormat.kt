@@ -1,6 +1,7 @@
 package com.portolan.app.domain.nav
 
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -44,6 +45,16 @@ object UnitsFormat {
     fun bearing(degrees: Double, magnetic: Boolean): String {
         val whole = Math.floorMod(degrees.roundToInt(), 360)
         return "%03d°%c".format(Locale.ROOT, whole, if (magnetic) 'M' else 'T')
+    }
+
+    /**
+     * Magnetic declination (east positive) as `Decl 14.3° W`, to a tenth of a degree. Values
+     * that round to 0.0 show no direction.
+     */
+    fun declination(degrees: Double): String {
+        val tenths = (degrees * 10).roundToInt()
+        if (tenths == 0) return "Decl 0.0°"
+        return "Decl ${one(abs(tenths) / 10.0)}° ${if (tenths > 0) 'E' else 'W'}"
     }
 
     private fun two(v: Double) = String.format(Locale.ROOT, "%.2f", v)
