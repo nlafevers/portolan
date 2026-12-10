@@ -514,8 +514,8 @@ private fun MapContent(
     LaunchedEffect(controller, navTarget) { controller.showTarget(navTarget?.lat, navTarget?.lon) }
 
     // "Switch to <title>" while the position is off the opened map and on another READY map. A
-    // dismissed offer is not made again until the offered map changes. Switching opens that map
-    // and centres on the position with follow on: the offered map may be far from the view (for
+    // dismissed offer is not made again until the offered map changes. Switching jumps to the
+    // position, opens that map and turns follow on: the offered map may be far from the view (for
     // example after opening a map you are not on), and without the move the switch looked as if
     // it did nothing (beta feedback).
     val snackbarHostState = remember { SnackbarHostState() }
@@ -531,8 +531,10 @@ private fun MapContent(
         )
         when (result) {
             SnackbarResult.ActionPerformed -> {
+                // Jump, not glide: the offered map is often far from the view, and the stack is
+                // re-chosen as soon as the new map's state arrives (see the quilting effect).
+                viewModel.fix.value?.let { controller.jumpTo(it.latitude, it.longitude) }
                 viewModel.openMap(offer.layer.id)
-                viewModel.fix.value?.let { controller.panTo(it.latitude, it.longitude) }
                 viewModel.setFollow(true)
             }
             SnackbarResult.Dismissed -> dismissedOffer = offer.layer.id
