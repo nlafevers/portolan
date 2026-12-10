@@ -16,7 +16,7 @@ Portolan is a backup and convenience tool. It is not certified for navigation (s
 - **Fast:** each PDF is rendered once at import into image tiles, so opening, panning and zooming never redraw the PDF.
 - **Neatline cropping:** maps are cropped to their map edge by default; the full sheet with its legend, notes and tide tables is one tap away.
 - **Land / Marine profile:** one item in the map menu switches units (mi/ft or km/m vs nautical miles and knots) and the coordinate readout (UTM, MGRS or lat/lon vs degrees and decimal minutes for a radio call).
-- **True or magnetic bearings,** with offline declination, switched in the map menu. Every bearing shows °T or °M.
+- **True or magnetic bearings,** with offline declination for your position (shown under the coordinates), switched in the map menu. Every bearing shows °T or °M.
 - **Range and bearing:** tap the map to set a target and see distance, bearing and time en route.
 - **Course over ground:** a vector along your course with ticks at 5, 15 and 30 minutes (it can be turned off for Land in Settings).
 - **Tracks:** record with one button, keep recording with the screen off, and export as GPX. Import GPX tracks and waypoints as overlays.
